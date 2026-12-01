@@ -24,7 +24,7 @@ Status (2026-11-25):
   `raw.csv` in, one card per model out.
 - **Still to do.** The recording session with both team members (kit K2 is not flashed yet),
   fine-tuning on those recordings (tested on synthetic sessions only), the video and the
-  report (due Dec 8; the 7-slide presentation is on Dec 3).
+  report (due Dec 13 with the video and the code; the presentation is on Dec 3).
 - **Not done.** Several seeds, significance tests and bootstrap confidence intervals,
   inference-cost measurements and figures. MM-Fit and RecGym were dropped
   ([docs/decisions.md](docs/decisions.md), 2026-11-23).

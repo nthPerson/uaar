@@ -317,3 +317,36 @@ EDL is Robert's and MC Dropout is Sirena's. The design documents no longer assig
 or roles; what each member did is recorded in `contributions.md`, where each member writes
 their own entries.
 
+
+
+## 2026-11-30
+
+**Submission date is Dec 13** (Robert): the video, the code (a separate copy made for the
+submission), the final report, the proposal slides and the final slides are all due Dec 13
+2026. The presentation stays on Dec 3. This replaces the Dec 8 date used until now.
+
+**The app gets a second view that puts one model to work: a rep counter** (Robert). The
+handout asks the app to demonstrate one model ("You only need to demonstrate one"); the page
+showed three side by side. The demo now has two steps: first the comparison of the three
+models, then a view in which the taught EDL model alone drives a task: repetitions are counted
+only while the model accepts a known exercise and are attributed to that exercise; while it
+answers "unknown" nothing is counted. EDL is used because it had the lowest share of unknown
+windows accepted among the taught models and needs one pass. *Course boundary:* rep counting is
+also part of Robert's BDA 696 project (FormCoach) and was listed as out of scope in the UAAR
+design overview. The counter here is written from scratch for UAAR, with no FormCoach code,
+and is a small signal-processing step on top of the model's decision; the overlap in topic is
+for Robert to state in both reports.
+
+**Exploratory analysis and the datasets in the report** (Robert): the report includes the
+exploratory findings with generated figures; the raw and processed data (about 3.0 and 2.1 GB)
+are described with their source and the commands that rebuild them, not shipped.
+
+**A slide on the wearable** is added to the deck just before the app slide (Sirena's idea):
+two photos supplied by the team, one of the kit being assembled and one of the finished kit
+with the sensor axes drawn on it. The deck has eight slides.
+
+**Kit K1 is not gyro-calibrated yet**; both kits are calibrated at the recording session.
+Module ownership beyond EDL and MC Dropout stays as recorded on 2026-11-25 for now.
+
+**No GPU is used.** Fine-tuning trains two small layers on a few hundred windows and takes
+seconds on the laptop CPU; the full 120-run sweep took about 50 minutes on it.

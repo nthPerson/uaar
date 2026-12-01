@@ -82,6 +82,52 @@ for the RecoFit-only model and the fine-tuned one. The fine-tuned models are wri
 `models/` (tracked in git: commit them after the session) and load in the
 live page: put them in `configs/demo.yaml`. Recipe: `uaar.models.finetune`.
 
+## Session-day checklist
+
+Everything needed for the evening we both record, in order. About an hour for two people.
+
+**Before (once)**
+
+1. `git pull`, then `uv sync --extra cpu --group dev`.
+2. Flash the second kit (K2): plug it in, `firmware/tools/attach-xiao.sh`, then
+   `uv tool run platformio run -d firmware -t upload --upload-port /dev/ttyACM0`. Write its
+   Bluetooth name (`UAAR-xxxx`) into the Devices table above.
+3. Calibrate the gyro of each kit: lay it still on a table and hold its button for 3 seconds
+   (or use **Calibrate gyro** on the recording page). Neither kit is calibrated yet.
+4. Charge both kits. Two light dumbbells or filled water bottles.
+
+**Record (each person, about 20 minutes)**
+
+5. `uv run scripts/demo.py`, open `http://localhost:8000/record.html` in Edge.
+6. **Connect wearable**, set the person (`W01` Robert, `W02` Sirena), **Start session**.
+7. Follow the strip in the middle of the page: press the kit button, wait for the countdown,
+   do the movement until the end beep. The page moves through the twelve labels by itself
+   (table under "Protocol" above).
+8. After every set look at "Lost": a set marked in red is discarded and recorded again. If
+   many sets lose samples, move the laptop closer and keep the kit arm in its line of sight.
+9. **Finish session** when the page says the checklist is complete.
+
+**After (about 10 minutes)**
+
+10. `git add data/wearable && git commit -m "wearable recordings W01, W02"`.
+11. Fine-tune in both directions, the three models of the demo page (six commands, seconds
+    each on the laptop CPU; no GPU is needed):
+
+    ```bash
+    for run in k4taught_recofit_edl k4taught_recofit_softmax k4plain_recofit_softmax; do
+      uv run scripts/finetune.py --run models/${run}_fold0_bg0_seed0 \
+          --train data/wearable/W01 --test data/wearable/W02
+      uv run scripts/finetune.py --run models/${run}_fold0_bg0_seed0 \
+          --train data/wearable/W02 --test data/wearable/W01
+    done
+    ```
+
+    Each call prints a before/after table and writes a model folder under `models/`.
+12. For the presentation, fine-tune on both people (`--train data/wearable/W01
+    data/wearable/W02`, no `--test`), put the three resulting folders into `configs/demo.yaml`
+    and check the live page with the kit on.
+13. Commit `models/` and the changed `configs/demo.yaml`.
+
 ## Session log
 
 | Date | Subject | Kit | Session | Transport | Sets | Samples | Dropped | Notes |

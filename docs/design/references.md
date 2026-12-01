@@ -21,7 +21,7 @@
 
 ## Uncertainty and open-set recognition for activity recognition
 
-- ★ Yao, S., Zhao, Y., Shao, H., Zhang, A., Zhang, C., Li, S., & Abdelzaher, T. (2017). *RDeepSense: Reliable Deep Mobile Computing Models with Uncertainty Estimations.* arXiv preprint. https://arxiv.org/abs/1709.02980
+- ★ Yao, S., Zhao, Y., Shao, H., Zhang, A., Zhang, C., Li, S., & Abdelzaher, T. (2018). *RDeepSense: Reliable Deep Mobile Computing Models with Uncertainty Estimations.* Proc. ACM Interact. Mob. Wearable Ubiquitous Technol. 1(4), Article 173 (issue of December 2017). https://doi.org/10.1145/3161181
 - ★ Huo, Z., PakBin, A., Chen, X., Hurley, N., Yuan, Y., Qian, X., Wang, Z., Huang, S., & Mortazavi, B. (2020). *Uncertainty Quantification for Deep Context-Aware Mobile Activity Recognition and Unknown Context Discovery.* AISTATS (PMLR 108). https://arxiv.org/abs/2003.01753
 - Gudur, G. K., Sundaramoorthy, P., & Umaashankar, V. (2019). *ActiveHARNet: Towards On-Device Deep Bayesian Active Learning for Human Activity Recognition.* EMDL '19 workshop, ACM MobiSys. https://arxiv.org/abs/1906.00108 (MC Dropout on wearable HAR)
 - Cortese, A., Solbiati, S., Scandelli, A., Giudici, A., Antonello, N., Trojaniello, D., Boracchi, G., & Caiani, E. G. (2026). *Open-Set Recognition of Human Activities from Head-Mounted Inertial Sensor.* Sensors 26(3), 1079. https://doi.org/10.3390/s26031079 (compares max-logit, GMM, KDE, OpenMax and nearest-neighbour ratio; AUROC > 0.8)

@@ -22,9 +22,9 @@ Drafted 2026-10-08; schedule and scope revised 2026-11-03 and 2026-11-23 (`../de
 | D2 | RecoFit open-set benchmark: four known exercises, four methods, three tiers (`k4plain`, `k4taught`, `k4other`) on 5 folds × 3 background divisions, one seed | minimum goals 1–2 | — | **done 2026-11-23**; table `reports/tables/scores_by_protocol.md`. The 28-class benchmark (P1) was run on fold 0 only and is kept as the hard case |
 | D3 | Course app: upload data, show prediction, explain output | minimum goal 3 | — | **done 2026-11-23** as the live page (D8); the Streamlit app was dropped (`../decisions.md`, 2026-11-23) |
 | D4 | Wearable zero-shot (P4) and fine-tuned (P4-ft) results | stretch 3 | — | code done (`scripts/finetune.py`), tested on synthetic sessions only; waits for the recording session. P2 (MM-Fit) and P3 (RecGym) dropped 2026-11-23 |
-| D5 | Final report, 5–7 pages, with individual contributions and AI-use disclosure | course | Dec 8 | outline `report/outline.docx`; report to do |
+| D5 | Final report, 5–7 pages, with individual contributions and AI-use disclosure | course | Dec 13 | outline `report/outline.docx`; report to do |
 | D6 | Final slides and 1–3 min video | course | Dec 3 (slides) | slides `report/slides.pptx` (7 slides for 6–7 minutes; the handout's 10–15 was shortened by the instructor); video to do |
-| D7 | Submission zip: all code, report, proposal slides, final slides | course | Dec 8 | to do |
+| D7 | Submission zip: all code, report, proposal slides, final slides | course | Dec 13 | to do |
 | D8 | **Live demo**: the wearable streams over Bluetooth (or a recorded `raw.csv` is uploaded) to the browser page, which shows one card per model: plain softmax, taught MC Dropout, taught EDL | 2026-11-03 decision | Dec 3 | **done 2026-11-23** (`scripts/demo.py`, `web/`); rehearsal with both kits to do |
 
 Minimum goals must not depend on stretch goals. The live page runs from a fresh clone without a kit: the models are in `models/`, and a recorded `raw.csv` (for example `data/wearable/W01/test-60s`) can be uploaded or replayed (`scripts/demo.py --replay`).
@@ -339,7 +339,7 @@ The instructor's requirement is that the submission reflects the team's understa
 | `docs/wearable-recording.md` | Anyone repeating the session | Devices, recording procedure (recording page and USB), protocol, fine-tuning commands, session log | exists; session log has the 60-s test only |
 | `models/README.md`, `firmware/README.md` | Anyone running the page or flashing a kit | What each model folder is; how to build and flash the firmware | exist |
 | `docs/decisions.md` | Both | Dated entries: what changed, why, which design doc was updated | continuous |
-| `docs/contributions.md` | Report §11 | Per member: what was built, reviewed, written; each member writes their own entries | to complete before Dec 8 |
+| `docs/contributions.md` | Report §11 | Per member: what was built, reviewed, written; each member writes their own entries | to complete before Dec 13 |
 | `docs/ai-use-log.md` | Report disclosure | One row per session that used an AI tool (date, tool, what it produced, what the human did with it) | continuous |
 | Docstrings | Readers of the code | Every public function and class: one-line summary, arguments with units and shapes, return value, reference to the paper equation where applicable | with the code |
 | Module headers | Grader | Each file in `src/uaar/models/` names the paper or design section it implements and points to `docs/ai-use-log.md` for AI assistance | with the code |
@@ -371,12 +371,12 @@ No separate `docs/experiments.md` was written: the commands that regenerate the 
 | 11 Individual contributions | required | `docs/contributions.md` |
 | AI-use disclosure | required | `docs/ai-use-log.md`, summarized into a paragraph |
 
-The report outline is `report/outline.docx`; the report is due Dec 8 2026.
+The report outline is `report/outline.docx`; the report is due Dec 13 2026 (with the video, the code and both slide decks; `../decisions.md`, 2026-11-30).
 
 ### 8.4 AI-use disclosure process
 
 1. Each working session that uses an AI tool adds a row to `docs/ai-use-log.md`: date, tool, what it produced, what the human did with it.
-2. Before Dec 8 the log is summarized into the report's disclosure paragraph, in the style the instructor gave ("Used X to help Y").
+2. Before Dec 13 the log is summarized into the report's disclosure paragraph, in the style the instructor gave ("Used X to help Y").
 
 ## 9. Working agreements
 
@@ -397,15 +397,15 @@ Contributions are recorded per member in `docs/contributions.md`; each member wr
 
 ## 10. Schedule
 
-**Status 2026-11-25.** No commits were made between Nov 5 and Nov 23, so the W5 and W6 rows did not run as dated. On Nov 23 (`../decisions.md`) the benchmark was cut to four known exercises in three tiers (120 runs, done Nov 23), MM-Fit and RecGym were dropped, and the course app became the live page. The presentation is on Dec 3 (6–7 minutes, 7 slides) and the report is due Dec 8.
+**Status 2026-11-25.** No commits were made between Nov 5 and Nov 23, so the W5 and W6 rows did not run as dated. On Nov 23 (`../decisions.md`) the benchmark was cut to four known exercises in three tiers (120 runs, done Nov 23), MM-Fit and RecGym were dropped, and the course app became the live page. The presentation is on Dec 3 (6–7 minutes, 7 slides) and the report is due Dec 13.
 
 Still to do before Dec 3: flash and calibrate the second kit (4.7); the recording session (5.5); fine-tuning on the recordings for the demo models (6.2); the rehearsal with both kits (6.5, 8.1); review of the deck and a demo script with the fallback (7.3).
-Still to do before Dec 8: the P4 and P4-ft table (6.2); figures, if any are used (6.3); the methods text in own words (5.7); the video (7.2); the report and the contributions (7.1, 8.3); the submission (8.4). Pending throughout: review of the code by the second team member.
+Still to do before Dec 13 (the submission date, moved from Dec 8; `../decisions.md` 2026-11-30): the P4 and P4-ft table (6.2); figures, if any are used (6.3); the methods text in own words (5.7); the video (7.2); the report and the contributions (7.1, 8.3); the submission (8.4). Pending throughout: review of the code by the second team member.
 Not done and not planned unless time allows: several seeds, significance tests and bootstrap confidence intervals, inference-cost measurements, LED feedback from the page to the kit.
 
 Revised 2026-11-03. The original W0–W3 plan (Oct 8 – Nov 1) did not run: the wearable hardware came first. Dates below run from Nov 3 to the Dec 8 submission. The original item numbers are kept.
 
-**Critical path (remaining):** second kit → recording session with both people → fine-tuning and the P4/P4-ft table → rehearsal → presentation Dec 3 → report Dec 8.
+**Critical path (remaining):** second kit → recording session with both people → fine-tuning and the P4/P4-ft table → rehearsal → presentation Dec 3 → report Dec 13.
 
 ### W4 · Nov 3–8 · Bootstrap, firmware, data pipeline (Exam 2 is Nov 5)
 
@@ -432,7 +432,7 @@ Revised 2026-11-03. The original W0–W3 plan (Oct 8 – Nov 1) did not run: the
 | 5.4 | `mcdropout.py` + `test_mcdropout.py`; fold-0 evaluation at T = 30 | written Nov 4 with AI assistance; evaluated at T = 30 in the P1 fold-0 runs and the k4 sweep; review pending |
 | 5.5 | **Recording session**: both subjects, about 20 min each, protocol in [software-and-firmware.md §5](software-and-firmware.md#5-recording-protocol) | **to do before Dec 3**: not held yet; the recording page is ready; protocol in `docs/wearable-recording.md` |
 | 5.6 | Live backend: WebSocket, 2-s windowing at 1-s hop, inference from exported run directories, side-by-side panel | **done Nov 23**: one server (`scripts/demo.py`, `uaar.live`), three cards from `models/` (plain softmax, taught MC Dropout, taught EDL), used with kit K1 |
-| 5.7 | `docs/methods.md` for M1–M4 in own words (§8.2); `docs/architecture.md` | **to do before Dec 8**: the equation-to-code tables and the background-windows section exist; the own-words text for M1, M3 and M4 is not written; `architecture.md` exists |
+| 5.7 | `docs/methods.md` for M1–M4 in own words (§8.2); `docs/architecture.md` | **to do before Dec 13**: the equation-to-code tables and the background-windows section exist; the own-words text for M1, M3 and M4 is not written; `architecture.md` exists |
 
 **Milestone M2 (Nov 15):** four methods on fold 0, all splits (Nov 5); live demo end to end (Nov 23); wearable data on disk: only the 60-s test. No tag.
 
@@ -441,7 +441,7 @@ Revised 2026-11-03. The original W0–W3 plan (Oct 8 – Nov 1) did not run: the
 | # | Item | Status 2026-11-25 |
 |---|---|---|
 | 6.1 | Full sweep; `stats.py`; `make_tables.py` → T2 | **done Nov 23** as `configs/sweeps/k4.yaml` (120 runs), `reports/tables/scores_by_protocol.md`, mean ± sd over 15 runs; `stats.py` not written, so no confidence intervals |
-| 6.2 | `finetune.py`: freeze backbone, adapt head and normalization on wearable sets; leave-one-subject-out; **P4 zero-shot vs P4-ft** table | code done Nov 23 (`scripts/finetune.py`, `uaar.models.finetune`, `configs/wearable.yaml`), tested on synthetic sessions only; **to do after the recording session**: demo models before Dec 3, the table before Dec 8 |
+| 6.2 | `finetune.py`: freeze backbone, adapt head and normalization on wearable sets; leave-one-subject-out; **P4 zero-shot vs P4-ft** table | code done Nov 23 (`scripts/finetune.py`, `uaar.models.finetune`, `configs/wearable.yaml`), tested on synthetic sessions only; **to do after the recording session**: demo models before Dec 3, the table before Dec 13 |
 | 6.3 | P1-b and P2 evaluation on all runs; F2–F6 | P1-b (`test_nonex`) on every run: done; P2 dropped 2026-11-23; no figure generated yet (the functions in `uaar.eval.plots` exist, no script calls them) |
 | 6.4 | Streamlit app | **dropped 2026-11-23**; replaced by the live page (done Nov 23, `web/README.md`) |
 | 6.5 | Live demo polish: τ from `threshold.json`, "unknown" flagging, LED feedback commands to the kit, method side-by-side, replay mode for a recorded session (the fallback if Bluetooth misbehaves on stage) | τ, unknown flag, side-by-side cards and `scripts/demo.py --replay` done; LED feedback from the page not done (the firmware has the commands); **rehearsal with both kits to do before Dec 3** |
@@ -452,19 +452,19 @@ Revised 2026-11-03. The original W0–W3 plan (Oct 8 – Nov 1) did not run: the
 
 | # | Item | Status 2026-11-25 |
 |---|---|---|
-| 7.1 | Report draft assembled from §8.3 sources; AI-use paragraph checked against the log; `contributions.md` | outline `report/outline.docx` exists; **draft to do before Dec 8**; `contributions.md` to complete |
+| 7.1 | Report draft assembled from §8.3 sources; AI-use paragraph checked against the log; `contributions.md` | outline `report/outline.docx` exists; **draft to do before Dec 13**; `contributions.md` to complete |
 | 7.2 | Video 1–3 min: goal, live demo, key result | **to do** |
 | 7.3 | Final slides; demo script with the fallback | `report/slides.pptx` drafted (7 slides for 6–7 minutes on Dec 3); review and demo script **to do before Dec 3** |
 | 7.4 | RecGym P3 replication | **dropped 2026-11-23** |
 
-### W8 · Nov 30 – Dec 8 · Final
+### W8 · Nov 30 – Dec 13 · Final
 
 | # | Item | Status 2026-11-25 |
 |---|---|---|
 | 8.1 | Rehearse twice with both kits charged; verify Bluetooth in the presentation room if possible | to do, Dec 2 |
 | 8.2 | Present Dec 3 | — |
-| 8.3 | Report final pass: 5–7 pages; every number traced to a table | to do, Dec 7 |
-| 8.4 | Submission zip: `git archive` of the commit tagged `final`, report PDF, proposal deck and final deck | to do, Dec 8 |
+| 8.3 | Report final pass: 5–7 pages; every number traced to a table | to do, Dec 12 |
+| 8.4 | Submission zip: `git archive` of the commit tagged `final`, report PDF, proposal deck and final deck | to do, Dec 13 |
 
 ## 11. Implementation risks
 

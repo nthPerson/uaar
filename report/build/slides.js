@@ -1,6 +1,9 @@
-// Builds report/slides.pptx: the final presentation (7 slides, about 6 minutes), in the style of
+// Builds report/slides.pptx: the final presentation (8 slides, 6 to 7 minutes), in the style of
 // the live demo page (web/demo.css): light page, black ink, cards, uncertainty bars with a limit.
 //   NODE_PATH=<folder with node_modules> node report/build/slides.js <path to apply_theme.js>
+// Slide 7 shows two photos of the wearable: put them in report/assets/ as wearable_assembly.jpg
+// (or .png) and wearable_axes.jpg (or .png); until they exist the slide shows two marked frames.
+const fs = require("fs");
 const path = require("path");
 const pptxgen = require("pptxgenjs");
 
@@ -252,16 +255,47 @@ function content(title, notes) {
   text(s, "Reference \"Other\" class: 5%. Cost of teaching: 88% of known windows kept, against 93%. One seed.", { x: 8.45, y: 6.15, w: 4.3, h: 0.65, fontSize: 12, color: INK2 });
 }
 
-// ---- 7 Application and demo -----------------------------------------------------------------------
+// ---- 7 The wearable -------------------------------------------------------------------------------
+{
+  const s = content("The wearable: a six-axis motion sensor on the wrist, built for this project",
+    "About 30 seconds. This is the device the demo runs on. We assembled it ourselves: a small ESP32 board with an inertial sensor, a battery, one button and a printed case on a watch strap. It measures acceleration and rotation on three axes each, the six signals on the right-hand photo, fifty times a second, and sends them over Bluetooth to the laptop. The firmware is ours too. RecoFit, the data our models were trained on, was recorded with a different device on the forearm, so getting the models to work on this one is part of the project.");
+  const photo = (file, x, caption, todo) => {
+    const found = [".jpg", ".jpeg", ".png"].map((e) => path.join(__dirname, "..", "assets", file + e)).find((f) => fs.existsSync(f));
+    const y = 1.6, w = 4.2, h = 4.2;
+    if (found) {
+      s.addImage({ path: found, x, y, w, h, sizing: { type: "contain", w, h }, altText: caption, objectName: `Photo: ${caption}` });
+    } else {
+      s.addShape(pres.ShapeType.rect, { x, y, w, h, fill: { color: SURFACE }, line: { color: GREY, width: 1.5, dashType: "dash" }, objectName: name("Photo frame") });
+      text(s, todo, { x: x + 0.4, y: y + 1.5, w: w - 0.8, h: 1.2, fontSize: 14, color: INK2, align: "center", valign: "middle" });
+    }
+    text(s, caption, { x, y: y + h + 0.1, w, h: 0.3, fontSize: 12, color: INK2 });
+  };
+  photo("wearable_assembly", 0.6, "Assembling the kit", "Photo to add: the wearable being assembled (report/assets/wearable_assembly.jpg)");
+  photo("wearable_axes", 5.0, "Worn on the wrist, with the sensor axes", "Photo to add: the finished wearable with the sensor axes drawn on it (report/assets/wearable_axes.jpg)");
+  const facts = [
+    ["Sensor", "accelerometer and gyroscope, three axes each, 50 samples per second"],
+    ["Board", "XIAO ESP32-S3 with a small battery; our own firmware"],
+    ["Link", "Bluetooth to the browser, ten packets per second; USB as a fallback"],
+    ["Control", "one button starts and stops a set; an LED shows the state"],
+  ];
+  facts.forEach(([head, body], i) => {
+    const y = 1.62 + i * 1.08;
+    text(s, head, { x: 9.55, y, w: 3.2, h: 0.4, fontFace: HEAD, fontSize: 19, bold: true, valign: "middle" });
+    text(s, body, { x: 9.55, y: y + 0.42, w: 3.2, h: 0.6, fontSize: 13, color: INK2 });
+  });
+  text(s, "The models were trained on RecoFit, recorded with another device on the forearm. Ours sits on the wrist.", { x: 0.6, y: 6.4, w: 12.1, h: 0.4, fontSize: 15, color: INK2 });
+}
+
+// ---- 8 Application and demo -----------------------------------------------------------------------
 {
   const s = content("The app: upload a stream, see each model's answer and uncertainty",
-    "About 40 seconds, then the demo. The app is one local web page. Step one, upload: the wearable streams over Bluetooth, or you upload a recorded file. Step two, prediction: three models side by side, a plain softmax network and the taught MC Dropout and evidential models. Each card shows the answer, and the model's own uncertainty as a bar with its limit; over the limit it says unknown. Now live: [click the button]. Rest first: the taught models should say unknown. Then a curl and a shoulder press: all three should agree. Then a movement none of them knows: watch the left card keep naming an exercise while the other two say unknown. If Bluetooth fails, start the page with the replay option and narrate the recording.");
+    "About 40 seconds, then the demo. The app is one local web page. Step one, upload: the wearable streams over Bluetooth, or you upload a recorded file. Step two, prediction: three models side by side, a plain softmax network and the taught MC Dropout and evidential models. Each card shows the answer, and the model's own uncertainty as a bar with its limit; over the limit it says unknown. Now live: [click the button]. Rest first: the taught models should say unknown. Then a curl and a shoulder press: all three should agree. Then a movement none of them knows: watch the left card keep naming an exercise while the other two say unknown. Last, the second tab, one model at work: the evidential network alone drives a rep counter. Do a few curls and the count goes up; switch to the unknown movement and it stops counting, because the model says it does not know. That is what uncertainty is for. If Bluetooth fails, start the page with the replay option and narrate the recording.");
   s.addImage({ path: path.join(__dirname, "..", "assets", "demo_page.png"), x: 0.6, y: 1.6, w: 7.9, h: 4.44, altText: "The live demo page: an upload strip with the signal, and three model cards with their answers and uncertainty bars", objectName: "Screenshot of the demo page" });
   s.addShape(pres.ShapeType.rect, { x: 0.6, y: 1.6, w: 7.9, h: 4.44, fill: { type: "none" }, line: { color: HAIR, width: 1 }, objectName: name("Frame") });
   const steps = [
     ["1", "Upload", "live from the wearable over Bluetooth, or a recorded file"],
-    ["2", "Prediction", "three models side by side: plain softmax, taught MC Dropout, taught evidential"],
-    ["3", "Uncertainty", "each model's own measure on a bar; over its limit the model answers unknown"],
+    ["2", "Prediction and uncertainty", "three models side by side, each with its own uncertainty bar and limit"],
+    ["3", "One model at work", "the evidential network counts repetitions, and stops while it answers unknown"],
   ];
   steps.forEach(([num, head, body], i) => {
     const y = 1.62 + i * 1.12;
@@ -274,7 +308,7 @@ function content(title, notes) {
     fill: { color: INK }, line: { color: INK }, color: SURFACE, fontFace: HEAD, fontSize: 20, bold: true, align: "center", valign: "middle", objectName: "Button: open the live demo",
   });
   text(s, "localhost:8000", { x: 8.85, y: 5.84, w: 3.9, h: 0.28, fontSize: 12, color: INK2, align: "center" });
-  text(s, "Live: rest, a curl, a shoulder press, then a movement none of the models was trained on.", { x: 0.6, y: 6.25, w: 12.1, h: 0.4, fontSize: 16, bold: true });
+  text(s, "Live: rest, a curl, a shoulder press, a movement no model was trained on, then the rep counter.", { x: 0.6, y: 6.25, w: 12.1, h: 0.4, fontSize: 16, bold: true });
 }
 
 const out = path.join(__dirname, "..", "slides.pptx");

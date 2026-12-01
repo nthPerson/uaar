@@ -32,6 +32,12 @@ from uaar.live.server import make_app
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def reps_card(config: Path) -> str | None:
+    """Name of the card that drives the rep counter (``reps.card`` in the demo config)."""
+    conf = yaml.safe_load(config.read_text())
+    return (conf.get("reps") or {}).get("card")
+
+
 def load_predictors(config: Path) -> list[RunPredictor]:
     """One :class:`RunPredictor` per entry of ``cards`` in the demo config."""
     conf = yaml.safe_load(config.read_text())
@@ -90,7 +96,13 @@ def main() -> int:
         print(f"card {p.title!r}: {p.method.name}, score {p.score_name}, threshold {p.tau:.3f}")
     print(f"\nopen http://localhost:{args.port}/ in Edge or Chrome  (Ctrl-C to stop)\n", flush=True)
     recorder = SessionRecorder(ROOT / "data" / "wearable", ROOT / "configs" / "wearable.yaml")
-    app = make_app(predictors, web_dir=ROOT / "web", replay=replay, recorder=recorder)
+    card = None if predictors is None else reps_card(args.config)
+    if card is not None and card not in [p.name for p in predictors]:
+        print(f"demo: reps.card {card!r} is not one of the cards in {args.config}", file=sys.stderr)
+        return 1
+    app = make_app(
+        predictors, web_dir=ROOT / "web", replay=replay, recorder=recorder, reps_card=card
+    )
     uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
     return 0
 

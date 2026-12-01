@@ -36,9 +36,32 @@
   </section>
 
   <section class="predict" aria-labelledby="h-predict">
-    <h1 id="h-predict"><span class="step">2</span>Prediction and uncertainty</h1>
+    <div class="predict-head">
+      <h1 id="h-predict"><span class="step">2</span>Prediction and uncertainty</h1>
+      <div class="tabs" id="tabs" role="tablist" hidden>
+        <button id="tab-compare" class="tab active" role="tab" aria-selected="true">Compare the models</button>
+        <button id="tab-reps" class="tab" role="tab" aria-selected="false">Put one model to work: count reps</button>
+      </div>
+    </div>
     <div class="cards" id="cards">
       <p class="empty" id="cards-empty">Connecting to the prediction server.</p>
+    </div>
+    <div class="reps" id="reps" hidden>
+      <article class="card reps-main">
+        <p class="how" id="reps-model"></p>
+        <div class="reps-now">
+          <span class="reps-n" id="reps-n">0</span>
+          <div class="reps-what">
+            <div class="answer waiting" id="reps-answer"><span class="name">Waiting for data</span></div>
+            <p class="reps-state" id="reps-state">repetitions in this set</p>
+          </div>
+        </div>
+        <div class="reps-totals">
+          <ul id="reps-totals"></ul>
+          <button id="btn-reps-reset">Reset the counts</button>
+        </div>
+      </article>
+      <div id="reps-card"></div>
     </div>
   </section>
 

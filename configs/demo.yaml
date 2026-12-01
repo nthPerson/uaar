@@ -16,6 +16,9 @@ labels:
   "Shoulder Press (dumbbell)": "Shoulder press"
   "Lateral Raise": "Lateral raise"
   "Jumping Jacks": "Jumping jacks"
+# The second view of the page counts repetitions with one model: the card named here
+# (uaar.live.reps). Repetitions are counted only while that model accepts the movement.
+reps: {card: edl}
 cards:
   - name: plain
     title: "Softmax network"

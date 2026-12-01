@@ -22,6 +22,8 @@ const state = {
   lastSampleAt: 0,
   classes: [], // class names in class order: the colour of a class is its index here
   cards: new Map(), // name -> Card
+  repsCard: null, // the Card of the model that drives the rep counter (second view)
+  repsName: null,
 };
 
 // ---- 1 Upload: status line ----------------------------------------------------------------------
@@ -43,6 +45,9 @@ function resetCounters() {
   trace.clear();
   server.send({ type: 'reset' });
   for (const card of state.cards.values()) card.clear();
+  if (state.repsCard) state.repsCard.clear();
+  server.send({ type: 'reps_reset' });
+  if (state.repsName) renderReps({ label: null, unknown: true, set_reps: 0, totals: {} }, false);
 }
 
 setInterval(() => {
@@ -199,6 +204,55 @@ function buildCards(status) {
     state.cards.set(info.name, card);
     box.append(card.root);
   }
+  buildReps(status);
+  fitAnswers();
+}
+
+// ---- Second view: one model at work, counting repetitions --------------------------------------
+function buildReps(status) {
+  const info = (status.cards || []).find((c) => c.name === status.reps_card);
+  state.repsName = info ? info.name : null;
+  $('tabs').hidden = !info;
+  if (!info) { showView('compare'); return; }
+  state.repsCard = new Card(info);
+  $('reps-card').replaceChildren(state.repsCard.root);
+  $('reps-model').textContent = `Counting with the ${(info.title || info.name).toLowerCase()}: repetitions count only while it accepts the movement as one of its exercises.`;
+  renderReps({ label: null, unknown: true, set_reps: 0, totals: {} }, false);
+  showView(location.hash === '#reps' ? 'reps' : 'compare');
+}
+
+function renderReps(r, live = true) {
+  const paused = live && r.unknown;
+  document.querySelector('.reps-main').classList.toggle('paused', paused);
+  $('reps-n').textContent = String(r.set_reps);
+  const answer = $('reps-answer');
+  const chip = el('span', `chip${paused && !r.label ? ' unknown' : ''}`);
+  chip.style.setProperty('--chip', classColor(r.label));
+  const name = el('span', 'name', r.label || (live ? 'Unknown movement' : 'Waiting for data'));
+  answer.className = `answer${!live ? ' waiting' : !r.label ? ' unknown' : ''}`;
+  answer.replaceChildren(...(live ? [chip, name] : [name]));
+  $('reps-state').textContent = paused
+    ? 'Not counting: the model does not recognise this movement'
+    : 'repetitions in this set';
+  $('reps-totals').replaceChildren(...state.classes.map((c) => {
+    const li = el('li');
+    const dot = el('span', 'chip');
+    dot.style.setProperty('--chip', classColor(c));
+    li.append(dot, document.createTextNode(`${c} `), el('strong', '', String(r.totals[c] || 0)));
+    return li;
+  }));
+}
+
+function showView(which) {
+  const reps = which === 'reps';
+  $('cards').hidden = reps;
+  $('reps').hidden = !reps;
+  $('tab-compare').classList.toggle('active', !reps);
+  $('tab-reps').classList.toggle('active', reps);
+  $('tab-compare').setAttribute('aria-selected', String(!reps));
+  $('tab-reps').setAttribute('aria-selected', String(reps));
+  $('h-predict').lastChild.textContent = reps ? 'One model at work' : 'Prediction and uncertainty';
+  history.replaceState(null, '', reps ? '#reps' : location.pathname + location.search);
   fitAnswers();
 }
 
@@ -207,8 +261,6 @@ function buildCards(status) {
  * fits on one line, so no answer is ever cut off and the size never jumps between answers.
  */
 function fitAnswers() {
-  const first = state.cards.values().next().value;
-  if (!first) return;
   const probe = el('span', 'answer');
   probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font-size:100px';
   document.body.append(probe);
@@ -218,11 +270,15 @@ function fitAnswers() {
     widest = Math.max(widest, probe.getBoundingClientRect().width);
   }
   probe.remove();
-  const cs = getComputedStyle(first.root);
-  const inner = first.root.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  // per 1px of font size: the text, plus the colour chip (0.62em) and its gap (0.35em)
-  const size = inner / (widest / 100 + 0.97);
-  $('cards').style.setProperty('--answer-fit', `${Math.floor(size)}px`);
+  // the comparison cards and the single card of the rep view have different widths
+  const groups = [[$('cards'), state.cards.values().next().value], [$('reps-card'), state.repsCard]];
+  for (const [box, card] of groups) {
+    if (!card || !card.root.clientWidth) continue; // not built, or its view is hidden
+    const cs = getComputedStyle(card.root);
+    const inner = card.root.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    // per 1px of font size: the text, plus the colour chip (0.62em) and its gap (0.35em)
+    box.style.setProperty('--answer-fit', `${Math.floor(inner / (widest / 100 + 0.97))}px`);
+  }
 }
 window.addEventListener('resize', fitAnswers);
 
@@ -257,7 +313,9 @@ class Server {
         for (const [name, m] of Object.entries(msg.methods || {})) {
           const card = state.cards.get(name);
           if (card) card.update(m);
+          if (name === state.repsName && state.repsCard) state.repsCard.update(m);
         }
+        if (msg.reps) renderReps(msg.reps);
       }
     };
   }
@@ -333,6 +391,13 @@ $('file-input').addEventListener('change', async (ev) => {
   const file = ev.target.files[0];
   if (file) player.play(await file.text(), file.name);
   ev.target.value = ''; // the same file can be chosen again
+});
+
+$('tab-compare').addEventListener('click', () => showView('compare'));
+$('tab-reps').addEventListener('click', () => showView('reps'));
+$('btn-reps-reset').addEventListener('click', () => {
+  server.send({ type: 'reps_reset' });
+  renderReps({ label: null, unknown: true, set_reps: 0, totals: {} }, false);
 });
 
 // for headless tests and debugging

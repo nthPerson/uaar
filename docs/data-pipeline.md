@@ -10,10 +10,102 @@ uv run scripts/prepare_data.py recofit --steps recordings windows splits
 uv run scripts/prepare_data.py recofit --steps background_splits   # the four-exercise benchmark
 uv run scripts/prepare_data.py recofit --steps labels        # per-label minutes and subjects
 uv run scripts/prepare_data.py wearable --steps recordings windows
+uv run python report/build/eda.py                           # exploratory figures and numbers
 ```
 
 Inputs live under `data/external/<dataset>/` (gitignored); outputs under `data/processed/<dataset>/`
 in the layout of [design/development-spec.md §3](design/development-spec.md#3-data-contracts).
+
+## Raw and processed datasets
+
+The RecoFit data are too large to put in git or in the submission, so they are described here
+with the commands that rebuild them.
+
+**Raw** (`data/external/recofit/`, about 3.0 GB, not in git). The two MATLAB files
+`exercise_data.50.0000_singleonly.mat` and `exercise_data.50.0000_multionly.mat` (1.5 GB each;
+sizes and SHA-256 in the RecoFit section below) from Microsoft's public repository
+https://github.com/microsoft/Exercise-Recognition-from-Wearable-Sensors (Morris et al., CHI 2014;
+CDLA-Permissive-2.0). They are Git LFS objects, so the download goes through
+`https://media.githubusercontent.com/media/microsoft/Exercise-Recognition-from-Wearable-Sensors/main/<file>`
+([design/datasets.md §1](design/datasets.md#1-recofit-primary)).
+
+**Processed** (`data/processed/recofit/`, about 2.1 GB, not in git):
+
+| File | Size | Contents |
+|---|---|---|
+| `recordings.parquet` (+ `recordings.meta.json`) | 963 MB | every sample, one row each, with subject, recording, label; rate, units and provenance |
+| `windows/X.npy` | 1.1 GB | float32 (473,859, 6, 100): 2 s windows, 1 s hop, g and °/s |
+| `windows/meta.parquet` | 3.6 MB | one row per window: subject, recording, source (`single`/`multi`), label, start |
+| `splits/*.json` | 144 KB | 35 split files: 5 folds x (`rand0`–`rand2`, `near`, `bg0`–`bg2`) |
+
+Rebuild from nothing (download about 3 GB; on the ThinkPad `recordings` took 55 s and
+`windows` 96 s):
+
+```bash
+uv run scripts/prepare_data.py recofit --steps download
+uv run scripts/prepare_data.py recofit --steps recordings windows splits background_splits
+```
+
+Each step skips when its outputs exist; add `--force` to rebuild them. The handcrafted features
+of logistic regression are computed in memory and not stored.
+
+**Our own recordings** are small (under 1 MB so far) and tracked in git under
+`data/wearable/<subject>/<session>/` ([wearable-recording.md](wearable-recording.md)).
+
+## Exploratory analysis
+
+What we learned from looking at the RecoFit windows before designing the benchmark. Every
+number here is printed by `uv run python report/build/eda.py`, which reads the processed windows
+(it writes nothing under `data/`) and draws the three figures in `report/assets/`.
+
+- **The two files hold the same exercise data.** The 38 eligible classes have 84,007 windows in
+  the single-exercise file and 84,437 in the multi-activity file (1.005 times as many); details
+  in "The two files hold the same exercise data" below. Class windows are therefore taken from
+  the single file only, and the non-exercise windows (116,305) from the multi file.
+- **Class sizes are uneven, and the known classes are among the small ones.** The 38 eligible
+  classes have 11.4 to 149.5 minutes each (median 32.0, a factor of 13; 1,400 minutes in all) and
+  25 to 61 subjects (median 30). The stretches are the largest classes. Of the four known
+  exercises, the two-arm dumbbell curl has 33.5 minutes (44 subjects), the dumbbell shoulder
+  press 25.7 (43), the lateral raise 22.5 (30) and jumping jacks 11.4 (25), the smallest of all
+  38. The look-alikes have 28.8 (`Bicep Curl`, 25 subjects) and 30.8 minutes
+  (`Squat Rack Shoulder Press`, 29). This is one reason for the class-weighted loss and for
+  reporting macro-averaged scores.
+
+  ![Minutes per eligible class](../report/assets/eda_class_sizes.png)
+
+  *Minutes of windows for each of the 38 eligible classes, with the four known exercises in
+  colour, the two look-alikes hatched, and the number of subjects at the end of each bar.*
+
+- **Each subject did only part of the exercise list.** 86 of the 94 subjects have windows of an
+  eligible class, and they did 4 to 38 of the 38 (median 13); 35 % of the subject-exercise
+  pairs have data. Grouping the subjects by the example exercises of the four participant
+  groups (the cohort paragraph below): group 1 has 44 subjects and 14 eligible classes, group 2
+  30 and 13, group 3 25 and 11, group 4 22 and none (all its exercises have fewer than 25
+  subjects). 76 subjects did the list of one group only and 18 did exercises of two or more
+  groups. The 8 subjects who did only group 4's list contribute non-exercise windows and no
+  class windows. Because an exercise comes from a subset of the subjects, random subject folds
+  can leave a class with one validation subject; this is why the folds are stratified by
+  exercise ("Subject folds are stratified by exercise" below).
+
+  ![Subjects by exercises](../report/assets/eda_subject_exercise.png)
+
+  *One column per subject, one row per eligible class, filled where the subject has windows of
+  the class; subjects are grouped by the participant groups whose lists they did.*
+
+- **Some exercises appear under two labels.** Each of the four generic labels of group 3
+  (`Bicep Curl`, `Squat`, `Sit-ups`, `Pushups`) has a twin with a specific name in group 1; 7
+  subjects have windows of both labels of each pair (5 for the two static-stretch labels). Twins
+  are kept on the same side of every class split (`tied` in `configs/near_unknown_recofit.yaml`),
+  and `Bicep Curl` is one of the two look-alikes of the four-exercise benchmark.
+- **The four known exercises look different in the raw signal.** Over 6 s from subject 3 (one
+  of the 4 subjects, 3, 23, 76 and 81, who did all four), jumping jacks reach 3.90 g and have a
+  per-axis standard deviation of 0.97 to 1.31 g; the curl, the lateral raise and the shoulder
+  press stay below 1.7 g, and the shoulder press varies least (0.11 to 0.18 g).
+
+  ![Accelerometer signals of the known exercises](../report/assets/eda_signals.png)
+
+  *Six seconds of forearm accelerometer (x, y, z in g) for each known exercise from subject 3,
+  stitched from consecutive 1 s hops of one recording.*
 
 ## RecoFit
 
@@ -122,7 +214,8 @@ Minutes are `windows x hop / 60`, the quantity the eligibility rule uses.
 | Triceps extension (lying down) (right arm) | 0.5 | 1 | 27 |
 | Arm straight up | 0.1 | 1 | 6 |
 
-RecoFit is four subject cohorts with almost no overlap, each with its own exercise list: about
+RecoFit is four subject cohorts, each with its own exercise list (18 of the 94 subjects did
+exercises of two or more cohorts; "Exploratory analysis" above): about
 44 subjects (Two-arm Dumbbell Curl, Dip, Burpee, Shoulder Press (dumbbell), ...), 30 (Lateral
 Raise, Jump Rope, Crunch, Kettlebell Swing, ...), 25 (the generic names: Bicep Curl, Squat,
 Sit-ups, Pushups, Jumping Jacks, Walk, ...) and 21 (Running, Elliptical, Rowing, the band and

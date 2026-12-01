@@ -33,6 +33,7 @@ uv run scripts/demo.py --replay data/wearable/W01/test-60s  # plays a recording 
 - **Upload:** the kit's Bluetooth stream (**Connect wearable**, Edge or Chrome) or a recorded `raw.csv` (**Upload a recording**), sent at the pace it was recorded. `--replay` plays a recording as soon as the page opens: the fallback on stage.
 - **Prediction:** one card per entry in `configs/demo.yaml`: the plain softmax network (score `msp`), MC Dropout taught to be uncertain on other movements (`entropy`) and EDL taught the same way (`vacuity`). The models are in `models/`, so the page runs from a fresh clone.
 - **Explanation:** each card shows the answer (an exercise, or **Unknown** when the uncertainty is over the model's limit), the uncertainty on a 0–100 % bar with the limit marked, and the last 30 answers. The bar is the score divided by its largest possible value; each limit τ comes from the model's own validation data (`threshold.json`). The presenters explain the output; each card names its uncertainty measure in plain words.
+- **One model at work:** a second view of the page in which the taught EDL network alone drives a rep counter (`uaar.live.reps`): repetitions count only while the model accepts the movement, and the count stands still while it answers unknown (`../decisions.md`, 2026-11-30).
 - **Recording page:** `/record.html` on the same server records labelled sets for §5.
 
 ## 4. Wearable hardware and firmware interface

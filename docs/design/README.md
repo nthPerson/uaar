@@ -43,7 +43,7 @@ Results for Q1–Q2: [../methods.md](../methods.md), section "Background windows
 
 1. An open-set benchmark on **RecoFit**: test subjects never seen in training, and exercises held out entirely to act as "unknown." Delivered as the four-exercise benchmark: four known exercises (two-arm dumbbell curl, dumbbell shoulder press, lateral raise, jumping jacks); two look-alikes (`Bicep Curl`, `Squat Rack Shoulder Press`) left out of training and of the unknown set; the other 32 eligible exercises divided into 16 background and 16 held-out classes, three times (`bg0`–`bg2`), on five subject folds: 15 runs per result, one seed. The earlier 28-class benchmark was run on fold 0 only and is kept as the "hard case."
 2. Four methods compared on the same windows: **logistic regression** and a **softmax neural network** (both taught in class), **EDL** (Robert) and **MC Dropout** (Sirena). Known-class accuracy, unknown detection and calibration are reported in three tiers: plain models, models taught to be uncertain on background windows, and a softmax with an explicit "Other" class as a reference.
-3. **An app:** the live web page. `uv run scripts/demo.py` serves the page and the predictions on one port; the user uploads a live Bluetooth stream from the kit or a recorded `raw.csv`, and the page shows one card per model (plain softmax, taught MC Dropout, taught EDL), each with its answer and a 0–100 % uncertainty bar against its limit.
+3. **An app:** the live web page. `uv run scripts/demo.py` serves the page and the predictions on one port; the user uploads a live Bluetooth stream from the kit or a recorded `raw.csv`, and the page shows one card per model (plain softmax, taught MC Dropout, taught EDL), each with its answer and a 0–100 % uncertainty bar against its limit. A second view puts one model to work: the taught EDL network drives a rep counter that counts only while the model accepts the movement.
 
 **Stretch goals:**
 
@@ -88,6 +88,8 @@ The course requires each member to implement one algorithm not covered in class:
 | Requirement (Project_instruction.pdf / syllabus) | Where it is met |
 |---|---|
 | Real engineering problem + dataset | §1; [datasets.md](datasets.md) |
+| Exploratory analysis of the datasets | [../data-pipeline.md](../data-pipeline.md), section "Exploratory analysis" (three figures from `report/build/eda.py`) |
+| Raw and processed datasets | [../data-pipeline.md](../data-pipeline.md), section "Raw and processed datasets" (too large to submit: source, sizes and the commands that rebuild them) |
 | Related work: at least two papers, summary + differences | [references.md](references.md) (core papers marked) |
 | Formal problem definition: given, goal, constraints | [evaluation.md §1](evaluation.md#1-formal-problem-definition) |
 | Each member implements an algorithm not covered in class | EDL (Robert), MC Dropout (Sirena) — neither is on the syllabus topic list |

@@ -155,6 +155,37 @@ button:focus-visible, .button:focus-visible, input:focus-visible + .button {
 
 /* ---- 2 Prediction and uncertainty --------------------------------------------------------- */
 .predict { display: grid; grid-template-rows: auto 1fr; gap: calc(0.8 * var(--u)); min-height: 0; }
+.predict-head { display: flex; align-items: center; justify-content: space-between; gap: calc(2 * var(--u)); }
+.tabs { display: flex; gap: 0; }
+.tab { border-radius: 0; border-right-width: 0; }
+.tab:first-child { border-radius: 6px 0 0 6px; }
+.tab:last-child { border-radius: 0 6px 6px 0; border-right-width: 2px; }
+.tab.active { background: var(--ink); color: var(--surface); }
+[hidden] { display: none !important; }
+
+/* ---- the second view: one model at work, counting repetitions ---------------------------- */
+.reps { display: grid; grid-template-columns: 2fr 1fr; gap: calc(1.6 * var(--u)); min-height: 0; }
+.reps > div { display: grid; min-width: 0; }
+.reps-main { grid-template-rows: auto 1fr auto; }
+.reps-now { display: flex; align-items: center; gap: calc(2.4 * var(--u)); min-width: 0; }
+.reps-n {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: calc(15 * var(--u));
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+  min-width: 1.2em;
+  text-align: right;
+}
+.reps-main.paused .reps-n { color: var(--muted); }
+.reps-what { min-width: 0; }
+.reps-state { margin: 0.4em 0 0; font-size: calc(1.6 * var(--u)); color: var(--ink-2); }
+.reps-main.paused .reps-state { color: var(--critical); font-weight: 600; }
+.reps-totals { display: flex; align-items: center; justify-content: space-between; gap: calc(1.5 * var(--u)); }
+.reps-totals ul { display: flex; flex-wrap: wrap; gap: 0.3em 1.6em; list-style: none; margin: 0; padding: 0; font-size: calc(1.3 * var(--u)); }
+.reps-totals li { display: flex; align-items: center; gap: 0.45em; }
+.reps-totals li .chip { width: 0.9em; height: 0.9em; }
+.reps-totals li strong { font-family: var(--display); font-variant-numeric: tabular-nums; }
 .cards {
   display: grid;
   grid-auto-flow: column;

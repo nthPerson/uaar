@@ -55,6 +55,7 @@ from fastapi.staticfiles import StaticFiles
 from uaar.data import wearable as w
 from uaar.live.predictors import MotionEnergyPredictor, Predictor
 from uaar.live.recorder import SessionRecorder
+from uaar.live.reps import RepCounter
 from uaar.live.windower import LiveWindower
 
 RECORDER_MESSAGES = (
@@ -102,6 +103,7 @@ def make_app(
     web_dir: Path | None = None,
     replay: Path | None = None,
     recorder: SessionRecorder | None = None,
+    reps_card: str | None = None,
 ) -> FastAPI:
     """The live app: ``/ws`` and ``/health``, plus the page and a replay file when given.
 
@@ -110,6 +112,9 @@ def make_app(
         web_dir: directory with ``index.html`` to serve at ``/`` (``None``: API only).
         replay: a recorded ``raw.csv`` the page plays on load, served at ``/replay.csv``.
         recorder: writes recording sessions for ``/record.html`` (``None``: no recording).
+        reps_card: name of the predictor that drives the rep counter (``uaar.live.reps``);
+            every prediction then carries ``"reps"``: the exercise of the current set, the
+            repetitions in it and the totals. ``{"type": "reps_reset"}`` zeroes the counts.
     """
     preds: list[Predictor] = (
         list(predictors) if predictors is not None else [MotionEnergyPredictor()]
@@ -143,6 +148,7 @@ def make_app(
     async def ws(socket: WebSocket) -> None:
         await socket.accept()
         windower = LiveWindower(window_s=window_s, hop_s=hop_s)
+        counter = RepCounter() if reps_card is not None else None
         await socket.send_text(
             json.dumps(
                 {
@@ -154,6 +160,7 @@ def make_app(
                     "cards": cards,
                     "classes": classes,
                     "replay": replay is not None,
+                    "reps_card": reps_card,
                 }
             )
         )
@@ -166,6 +173,10 @@ def make_app(
                 if kind == "reset":
                     windower.reset()
                     continue
+                if kind == "reps_reset":
+                    if counter is not None:
+                        counter.reset()
+                    continue
                 if recorder is not None and kind in RECORDER_MESSAGES:
                     for reply in record_message(recorder, kind, msg):
                         await socket.send_text(json.dumps(reply))
@@ -174,6 +185,8 @@ def make_app(
                     continue
                 if recorder is not None:
                     recorder.add_samples(msg.get("samples", []))
+                if counter is not None:
+                    counter.add_samples(msg.get("samples", []))
                 for t0, t1, X, flags_any in windower.push(msg.get("samples", [])):
                     methods = {}
                     for p in preds:
@@ -189,19 +202,19 @@ def make_app(
                             "unknown": bool(r["score"] > tau),
                             "probs": {k: round(float(v), 4) for k, v in r.get("probs", {}).items()},
                         }
-                    await socket.send_text(
-                        json.dumps(
-                            {
-                                "type": "prediction",
-                                "t_start": round(t0, 3),
-                                "t_end": round(t1, 3),
-                                "session_id": msg.get("session_id"),
-                                "session_active": bool(flags_any & w.FLAG_SESSION_ACTIVE),
-                                "n_dropped": windower.n_dropped,
-                                "methods": methods,
-                            }
-                        )
-                    )
+                    out = {
+                        "type": "prediction",
+                        "t_start": round(t0, 3),
+                        "t_end": round(t1, 3),
+                        "session_id": msg.get("session_id"),
+                        "session_active": bool(flags_any & w.FLAG_SESSION_ACTIVE),
+                        "n_dropped": windower.n_dropped,
+                        "methods": methods,
+                    }
+                    if counter is not None and reps_card in methods:
+                        m = methods[reps_card]
+                        out["reps"] = counter.on_window(t1, m["label"], m["unknown"])
+                    await socket.send_text(json.dumps(out))
         except WebSocketDisconnect:
             return
 

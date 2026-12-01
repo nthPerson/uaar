@@ -42,6 +42,17 @@ One screen, no scrolling, light and large for a projector. It meets the course r
    that score can take (`uaar.live.predictors.score_scale`), so the three bars are comparable
    in direction but not in meaning: each model's limit is set from its own validation data.
 
+**Second view, "Put one model to work: count reps".** The two buttons at the top right of
+step 2 switch between the comparison of the three models and a view in which one model (the
+card named under `reps` in `configs/demo.yaml`, the taught EDL network) drives a rep counter.
+The counter (`uaar.live.reps`) detects swings of the wrist in the accelerometer signal; a swing
+becomes a repetition of exercise X only if the model accepted the window it falls in as X. While
+the model answers unknown the count stands still and the view says so. The big number is the
+count of the current set; the row below it holds the totals per exercise and **Reset the
+counts**. `/#reps` opens the page in this view. The counter is deliberately simple: checked on
+48 RecoFit sets it was within two repetitions (or 15 %) of the count implied by the movement's
+dominant period in 43; it tends to miss the first repetition after the movement changes.
+
 Nothing needs clicking once a source is connected. The page connects to the prediction server
 by itself and reconnects if the server restarts; a dropped Bluetooth link is retried ten times.
 With `--replay` the recording starts as soon as the page opens, which is the fallback on stage.
