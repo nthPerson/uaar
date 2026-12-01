@@ -277,17 +277,18 @@ function slideWearable() {
       "About 25 seconds. This is the device the demo runs on. We built it: a small ESP32 board with an inertial sensor, a battery and a button in a printed case. It measures acceleration and rotation on three axes each, fifty times a second, and sends them over Bluetooth to the laptop. The models were trained on RecoFit, recorded with another device on the forearm, so making them work on this one is part of the project."));
   const photo = (file, x, caption, todo) => {
     const found = [".jpg", ".jpeg", ".png"].map((e) => path.join(__dirname, "..", "assets", file + e)).find((f) => fs.existsSync(f));
-    const y = 1.6, w = 4.2, h = 4.2;
+    const y = 1.85, w = 4.3, h = 3.225; // 4:3, the shape of the photos
     if (found) {
-      s.addImage({ path: found, x, y, w, h, sizing: { type: "contain", w, h }, altText: caption, objectName: `Photo: ${caption}` });
+      s.addImage({ path: found, x, y, w, h, altText: caption, objectName: `Photo: ${caption}` });
+      s.addShape(pres.ShapeType.rect, { x, y, w, h, fill: { type: "none" }, line: { color: HAIR, width: 1 }, objectName: name("Frame") });
     } else {
       s.addShape(pres.ShapeType.rect, { x, y, w, h, fill: { color: SURFACE }, line: { color: GREY, width: 1.5, dashType: "dash" }, objectName: name("Photo frame") });
       text(s, todo, { x: x + 0.4, y: y + 1.5, w: w - 0.8, h: 1.2, fontSize: 14, color: INK2, align: "center", valign: "middle" });
     }
     text(s, caption, { x, y: y + h + 0.1, w, h: 0.3, fontSize: 12, color: INK2 });
   };
-  photo("wearable_assembly", 0.6, "Assembling the kit", "Photo to add: the wearable being assembled (report/assets/wearable_assembly.jpg)");
-  photo("wearable_axes", 5.0, "Worn on the wrist, with the sensor axes", "Photo to add: the finished wearable with the sensor axes drawn on it (report/assets/wearable_axes.jpg)");
+  photo("wearable_assembly", 0.6, "Inside the case: board, sensor, button and battery", "Photo to add: the wearable being assembled (report/assets/wearable_assembly.jpg)");
+  photo("wearable_axes", 5.05, "Worn on the wrist, with the three sensor axes", "Photo to add: the finished wearable with the sensor axes drawn on it (report/assets/wearable_axes.jpg)");
   const facts = [
     ["Sensor", "accelerometer and gyroscope, three axes each, 50 samples per second"],
     ["Board", "XIAO ESP32-S3 with a small battery; our own firmware"],
@@ -295,11 +296,11 @@ function slideWearable() {
     ["Control", "one button starts and stops a set; an LED shows the state"],
   ];
   facts.forEach(([head, body], i) => {
-    const y = 1.62 + i * 1.08;
-    text(s, head, { x: 9.55, y, w: 3.2, h: 0.4, fontFace: HEAD, fontSize: 19, bold: true, valign: "middle" });
-    text(s, body, { x: 9.55, y: y + 0.42, w: 3.2, h: 0.6, fontSize: 13, color: INK2 });
+    const y = 1.85 + i * 0.86;
+    text(s, head, { x: 9.7, y, w: 3.05, h: 0.36, fontFace: HEAD, fontSize: 18, bold: true, valign: "middle" });
+    text(s, body, { x: 9.7, y: y + 0.38, w: 3.05, h: 0.46, fontSize: 12, color: INK2 });
   });
-  text(s, "The models were trained on RecoFit, recorded with another device on the forearm. Ours sits on the wrist.", { x: 0.6, y: 6.4, w: 12.1, h: 0.4, fontSize: 15, color: INK2 });
+  text(s, "The models were trained on RecoFit, recorded with another device on the forearm. Ours sits on the wrist.", { x: 0.6, y: 5.95, w: 12.1, h: 0.4, fontSize: 15, color: INK2 });
 }
 
 // ---- 8 Application and demo -----------------------------------------------------------------------
