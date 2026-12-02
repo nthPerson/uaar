@@ -376,3 +376,46 @@ its calibrated flag is set; it must not be recalibrated between this recording a
 UAAR-8428 lost more samples than it delivered over Bluetooth in one session that day and is
 not used on stage until that is understood.
 
+**Fine-tuning was run the same evening** (by the assistant on Robert's machine, at his request;
+PyTorch 2.11 with CUDA on the RTX 3070 eGPU, although a CPU is enough). `finetune-plan.md`
+was followed without changes: default settings (60 epochs, patience 20, learning rate 1e-3,
+trunk frozen); none of the fallbacks of step 3 were needed.
+
+*Held-out sets, mean over the three rounds* (`reports/finetune/*_holdout-20261201-181830/`),
+RecoFit only → fine-tuned:
+
+| Model | Known accuracy | Known kept | Unknown accepted | Rest and taught accepted |
+|---|---|---|---|---|
+| Plain softmax | 0.81 → 0.98 | 0.73 → 0.93 | 0.80 → 0.73 | 0.81 → 0.92 |
+| Taught softmax | 0.94 → 0.99 | 0.72 → 0.94 | 0.00 → 0.00 | 0.32 → 0.01 |
+| Taught MC Dropout (no "before" row in the report) | 0.99 | 0.95 | 0.00 | 0.01 |
+| Taught EDL | 0.80 → 0.99 | 0.85 → 0.95 | 0.39 → 0.07 | 0.33 → 0.01 |
+
+All targets of the plan are met by the three taught models. Per label, summed over the three
+rounds: `lateral_raise` is named correctly in 101 to 102 of 102 held-out windows (7 to 13
+before), and the taught models accept 0 of 124 `standing_still` windows. The plain softmax
+model still accepts rest, walking and waving as exercises, as expected: it stays the "no
+uncertainty training" card. The 0.07 of the taught EDL model is `torso_twists` (23 of 174
+windows accepted); it accepts no `waving` window.
+
+*Found on the way, to state in the report:*
+
+- **A kit worn differently is rejected.** The taught models accept 2 to 6 % of the
+  `curl_rotated90` and `curl_loose` windows after fine-tuning (48 to 50 % before). The EDL
+  model still names 94 % of them "curl" but does not accept them; the two softmax models name
+  the rotated curl wrongly. Personalising made the models specific to how the kit was worn.
+- **Across sessions the taught EDL model keeps fewer known windows** than on its own session:
+  0.84 ± 0.11 of the `curl` and `shoulder_press` windows of `20261201-181054` in the three
+  rounds, 0.95 for the model that is kept (accuracy 1.00 in both). The softmax models keep
+  0.92 to 0.99.
+
+*The models that are kept* are in `models/*_ft-20261201-181830/` and on the live page
+(`configs/demo.yaml`). Checked by sending the whole recording through the page's server
+(`/ws`) at four times its speed: the two taught cards name the four exercises in 90 to 99 of
+about 100 windows each and accept none of the 171 `standing_still` and `walking` windows; the
+rep counter shows 13 to 17 repetitions per set of curl, press and raise and 26 to 28 jumping
+jacks. This replay contains the training sets, so it tests the page, not the models. Not done:
+the check with the kit on.
+
+*The live server cannot answer eight windows per second on this machine.* A replay at eight
+times the recorded speed falls behind until the connection drops; `?speed=4` works.

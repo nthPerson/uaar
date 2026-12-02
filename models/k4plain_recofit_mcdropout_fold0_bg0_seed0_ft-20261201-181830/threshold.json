@@ -1,0 +1,9 @@
+{
+  "accept_rate": 0.95,
+  "tau": {
+    "entropy": 0.6349262242076942,
+    "mi": 0.09000618002319916,
+    "varratio": 0.10999999999999988
+  },
+  "source": "wearable validation"
+}
