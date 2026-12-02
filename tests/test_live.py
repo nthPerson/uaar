@@ -233,6 +233,33 @@ def test_demo_script_builds_cards_from_its_config(tmp_path):
         demo.replay_file(tmp_path / "nope.csv")
 
 
+def test_demo_script_reads_the_rep_counter_cards(tmp_path):
+    import importlib.util
+
+    import pytest
+    import yaml
+
+    spec = importlib.util.spec_from_file_location("demo", "scripts/demo.py")
+    demo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(demo)
+    conf = tmp_path / "demo.yaml"
+    names = ["plain", "mcdropout", "edl"]
+
+    def reps(value):
+        conf.write_text(yaml.safe_dump({"reps": value} if value is not None else {}))
+        return demo.reps_cards(conf, names)
+
+    assert reps({"card": "edl", "choices": ["edl", "mcdropout"]}) == ("edl", ["edl", "mcdropout"])
+    assert reps({"card": "edl"}) == ("edl", ["edl"])  # no switch on the page
+    assert reps(None) == (None, [])  # no rep counter
+    with pytest.raises(ValueError, match="'softmax' is not one of the cards"):
+        reps({"card": "softmax"})
+    with pytest.raises(ValueError, match="'nope' is not one of the cards"):
+        reps({"card": "edl", "choices": ["edl", "nope"]})
+    with pytest.raises(ValueError, match="reps.choices must contain reps.card"):
+        reps({"card": "edl", "choices": ["mcdropout", "plain"]})
+
+
 def test_export_model_copies_what_is_needed_to_load(tmp_path):
     import importlib.util
 

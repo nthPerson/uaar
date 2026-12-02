@@ -20,7 +20,8 @@ folders (every session in them) or single session folders.
 What it does (docs/decisions.md, 2026-11-23): the convolutional trunk is frozen, the input
 normalization is re-fitted on the training windows, the two output layers are trained on the
 known-exercise sets, and a taught model also keeps being told to be uncertain on the
-background movements. Validation sets give early stopping and the new rejection thresholds:
+background movements. An EDL model repeats its KL ramp and keeps no epoch of it
+(``uaar.models.finetune``). Validation sets give early stopping and the new rejection thresholds:
 the last set of every label, or with ``--holdout-sets`` the set after the test set. Windows
 that contain a gap of lost samples are left out.
 
@@ -405,7 +406,8 @@ def main() -> int:
         "test": [str(p) for p in args.test],
         "recipe": "normalization re-fitted; "
         + ("all layers trained" if args.full else "trunk frozen, fc and head trained"),
-        "validation": "last set of every label; taught models: open-set validation macro-F1",
+        "validation": "last set of every label; taught models: open-set validation macro-F1"
+        + ("; no epoch of the KL ramp is kept" if source.name == "edl" else ""),
         "epochs": args.epochs,
         "lr": args.lr,
         "batch_size": args.batch_size,

@@ -114,3 +114,39 @@ def test_the_server_reports_reps_of_the_chosen_card():
         assert json.loads(ws.receive_text())["reps_card"] is None
         ws.send_text(json.dumps({"type": "samples", "samples": stream(2, 0.5)}))
         assert "reps" not in json.loads(ws.receive_text())
+
+
+def test_the_page_can_switch_the_card_that_counts():
+    """``reps_choices`` are the cards the page may switch the counter to, per connection."""
+    cards = [_Always("plain", False), _Always("edl", False), _Always("mcdropout", True)]
+    app = make_app(cards, reps_card="edl", reps_choices=["edl", "mcdropout"])
+
+    def after(ws, message, second):
+        """The rep state of the next window after sending ``message``."""
+        ws.send_text(json.dumps(message))
+        rows = stream(1, 0.5, t0=float(second), seq0=50 * second)
+        ws.send_text(json.dumps({"type": "samples", "samples": rows}))
+        return json.loads(ws.receive_text())["reps"]
+
+    with TestClient(app).websocket_connect("/ws") as ws:
+        status = json.loads(ws.receive_text())
+        assert (status["reps_card"], status["reps_choices"]) == ("edl", ["edl", "mcdropout"])
+        ws.send_text(json.dumps({"type": "samples", "samples": stream(2, 0.5)}))
+        first = json.loads(ws.receive_text())["reps"]
+        assert (first["card"], first["unknown"]) == ("edl", False)
+        other = after(ws, {"type": "reps_card", "card": "mcdropout"}, 2)
+        assert (other["card"], other["unknown"]) == ("mcdropout", True)  # this card rejects
+        # a card that is not offered, or not a card at all, changes nothing
+        assert after(ws, {"type": "reps_card", "card": "plain"}, 3)["card"] == "mcdropout"
+        assert after(ws, {"type": "reps_card", "card": "nope"}, 4)["card"] == "mcdropout"
+        back = after(ws, {"type": "reps_card", "card": "edl"}, 5)
+        assert (back["card"], back["unknown"]) == ("edl", False)
+    # another connection starts with the configured card again
+    with TestClient(app).websocket_connect("/ws") as ws:
+        json.loads(ws.receive_text())
+        ws.send_text(json.dumps({"type": "samples", "samples": stream(2, 0.5)}))
+        assert json.loads(ws.receive_text())["reps"]["card"] == "edl"
+
+    # without choices the configured card is the only one
+    with TestClient(make_app(cards, reps_card="edl")).websocket_connect("/ws") as ws:
+        assert json.loads(ws.receive_text())["reps_choices"] == ["edl"]

@@ -32,10 +32,27 @@ from uaar.live.server import make_app
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def reps_card(config: Path) -> str | None:
-    """Name of the card that drives the rep counter (``reps.card`` in the demo config)."""
-    conf = yaml.safe_load(config.read_text())
-    return (conf.get("reps") or {}).get("card")
+def reps_cards(config: Path, names: list[str]) -> tuple[str | None, list[str]]:
+    """The rep counter's cards in the demo config: ``(reps.card, reps.choices)``.
+
+    ``reps.card`` drives the counter when the page opens; ``reps.choices`` are the cards the
+    switch in the rep view offers (default: that card only, and no switch). ``names`` are the
+    names of the cards on the page. Without ``reps`` there is no rep counter: ``(None, [])``.
+
+    Raises:
+        ValueError: a name is not one of the cards, or the choices leave out ``reps.card``.
+    """
+    reps = (yaml.safe_load(config.read_text()) or {}).get("reps") or {}
+    card = reps.get("card")
+    if card is None:
+        return None, []
+    choices = list(reps.get("choices") or [card])
+    for name in [card, *choices]:
+        if name not in names:
+            raise ValueError(f"{config}: reps: {name!r} is not one of the cards {names}")
+    if card not in choices:
+        raise ValueError(f"{config}: reps.choices must contain reps.card ({card!r})")
+    return card, choices
 
 
 def load_predictors(config: Path) -> list[RunPredictor]:
@@ -87,7 +104,12 @@ def main() -> int:
     try:
         predictors = None if args.no_models else load_predictors(args.config)
         replay = replay_file(args.replay) if args.replay else None
-    except (FileNotFoundError, KeyError) as e:
+        card, choices = (
+            (None, [])
+            if predictors is None
+            else reps_cards(args.config, [p.name for p in predictors])
+        )
+    except (FileNotFoundError, KeyError, ValueError) as e:
         print(f"demo: {e}", file=sys.stderr)
         return 1
     if predictors is None:
@@ -96,12 +118,13 @@ def main() -> int:
         print(f"card {p.title!r}: {p.method.name}, score {p.score_name}, threshold {p.tau:.3f}")
     print(f"\nopen http://localhost:{args.port}/ in Edge or Chrome  (Ctrl-C to stop)\n", flush=True)
     recorder = SessionRecorder(ROOT / "data" / "wearable", ROOT / "configs" / "wearable.yaml")
-    card = None if predictors is None else reps_card(args.config)
-    if card is not None and card not in [p.name for p in predictors]:
-        print(f"demo: reps.card {card!r} is not one of the cards in {args.config}", file=sys.stderr)
-        return 1
     app = make_app(
-        predictors, web_dir=ROOT / "web", replay=replay, recorder=recorder, reps_card=card
+        predictors,
+        web_dir=ROOT / "web",
+        replay=replay,
+        recorder=recorder,
+        reps_card=card,
+        reps_choices=choices,
     )
     uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
     return 0

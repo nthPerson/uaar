@@ -7,14 +7,14 @@
     "data/wearable/W01/20261201-181054"
   ],
   "recipe": "normalization re-fitted; trunk frozen, fc and head trained",
-  "validation": "last set of every label; taught models: open-set validation macro-F1",
+  "validation": "last set of every label; taught models: open-set validation macro-F1; no epoch of the KL ramp is kept",
   "epochs": 60,
   "lr": 0.001,
   "batch_size": 32,
   "patience": 20,
   "seed": 0,
-  "best_epoch": 3,
-  "best_val_score": 0.9701345618218783,
+  "best_epoch": 21,
+  "best_val_score": 0.9663176872018477,
   "counts": {
     "train_known": 271,
     "val_known": 135,

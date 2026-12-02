@@ -86,3 +86,18 @@ def test_edl_trains_with_annealed_kl(data):
     assert hist.best_val_f1 > 0.8 and hist.rows[-1]["lambda"] <= 1.0
     s = edl.dirichlet_summary(predict_batches(net, Xval))
     assert 0 < s["vacuity"].mean() < 1
+
+
+def test_fit_keeps_no_weights_from_before_min_epoch(data):
+    """With ``min_epoch`` the epochs before it can neither be kept nor use up the patience."""
+    Xtr, ytr, Xval, yval = data
+    scores = iter([0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0.0])  # best first, then worse
+    torch.manual_seed(0)
+    net = SoftmaxMethod(3, ["a", "b", "c"]).model
+    hist = fit(
+        net, lambda out, yb, epoch: F.cross_entropy(out, yb), lambda out: F.softmax(out, dim=1),
+        Xtr, ytr, Xval, yval, epochs=10, batch_size=32, patience=2, log=None,
+        val_metric=lambda out, yv: next(scores), min_epoch=3,
+    )  # fmt: skip
+    assert hist.best_epoch == 3 and hist.best_val_f1 == 0.6
+    assert len(hist.rows) == 6  # epochs 4 and 5 use up the patience; 0 to 2 did not

@@ -92,6 +92,7 @@ def fit(
     log: Callable[[str], None] | None = print,
     extra_columns: Callable[[int], dict] | None = None,
     val_metric: Callable[[torch.Tensor, np.ndarray], float] | None = None,
+    min_epoch: int = 0,
 ) -> History:
     """Train ``model`` and return the History; the model ends with its best-validation weights.
 
@@ -99,7 +100,10 @@ def fit(
     ``extra_columns(epoch)`` may add per-epoch values (for example lambda_t) to history.csv.
     ``val_metric(raw_val_outputs, yval)`` replaces macro-F1 as the quantity that early stopping
     and the choice of the best weights use (higher is better); it is still written to the
-    ``val_macro_f1`` column.
+    ``val_macro_f1`` column. Epochs before ``min_epoch`` (0-based) are trained and logged but
+    can neither be kept as the best weights nor use up the patience: for a loss that is still
+    being ramped up in the first epochs, whose early validation scores do not compare with the
+    later ones.
     """
     device = device or device_for()
     model.to(device)
@@ -152,6 +156,8 @@ def fit(
                 f"epoch {epoch:3d} train {row['train_loss']:.4f} val {val_loss:.4f} "
                 f"f1 {val_f1:.4f} ({row['seconds']:.1f} s)"
             )
+        if epoch < min_epoch:
+            continue
         if val_f1 > hist.best_val_f1:
             hist.best_val_f1, hist.best_epoch = val_f1, epoch
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}

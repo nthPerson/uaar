@@ -167,6 +167,9 @@ button:focus-visible, .button:focus-visible, input:focus-visible + .button {
 .reps { display: grid; grid-template-columns: 2fr 1fr; gap: calc(1.6 * var(--u)); min-height: 0; }
 .reps > div { display: grid; min-width: 0; }
 .reps-main { grid-template-rows: auto 1fr auto; }
+.reps-head { display: grid; gap: calc(0.7 * var(--u)); min-width: 0; }
+.reps-choice { display: flex; align-items: center; gap: calc(1 * var(--u)); }
+.reps-choice > span { font-family: var(--display); font-size: calc(1.35 * var(--u)); }
 .reps-now { display: flex; align-items: center; gap: calc(2.4 * var(--u)); min-width: 0; }
 .reps-n {
   font-family: var(--display);

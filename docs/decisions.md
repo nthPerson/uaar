@@ -419,3 +419,40 @@ the check with the kit on.
 
 *The live server cannot answer eight windows per second on this machine.* A replay at eight
 times the recorded speed falls behind until the connection drops; `?speed=4` works.
+
+**An EDL fine-tune keeps no epoch of its KL ramp** (Robert, after a live test the same evening).
+On the live page the rep counter, which the taught EDL model drives, recognised the exercises
+less readily than the three cards of the comparison. It was the same fine-tuned model; the
+cause was the checkpoint. The model kept above was epoch 3 of a fine-tune whose last layer is
+re-initialized and whose KL weight ramps over 10 epochs: it had little evidence for anything,
+so on recognised exercises its vacuity sat at 73 to 94 % of the rejection limit (softmax and
+MC Dropout: 0 to 43 % of theirs), and a small change in how the kit sits pushed it over. It
+was chosen because the open-set validation score is nearly flat over the epochs (0.970 at
+epoch 3, 0.956 to 0.966 later: a few of 277 windows) and the earliest best epoch wins.
+
+*Rule:* in an EDL fine-tune the weights come from the first epoch with the full KL weight or a
+later one (`uaar.models.train_loop.fit(min_epoch=...)`, set by `uaar.models.finetune`). The
+cut-off follows from the training settings (`kl_anneal_epochs`); later cut-offs kept even more
+windows of the second session but would have been chosen on that test session. Softmax
+fine-tunes are unchanged, so the plain softmax and the two taught softmax-based models above
+stand.
+
+*The taught EDL model again* (same commands; these numbers replace the EDL numbers above):
+
+| Taught EDL | Known accuracy | Known kept | Unknown accepted | Rest and taught accepted | Second session: known kept |
+|---|---|---|---|---|---|
+| Epoch 3 (before) | 0.995 | 0.948 | 0.066 | 0.005 | 0.84 ± 0.11; kept model 0.946 |
+| Rule above | 0.995 | 0.948 | 0.034 | 0.012 | 0.90 ± 0.06; kept model 0.990 |
+
+The plan's targets are still met. Per label over the three rounds: `lateral_raise` 102 of 102
+named correctly (99 accepted), 0 of 124 `standing_still`, 12 of 174 `torso_twists`, 0 `waving`,
+5 of 87 `shadow_boxing`. A kit worn differently is still rejected (2 % of the `curl_rotated90`
+and `curl_loose` windows kept; 99 % of them named "curl"). The kept model is epoch 21. On the
+page's live path it accepts 201 of 204 windows of the second session with the right name and
+rejects none in the middle of a set (192 and 9 before); its vacuity on recognised exercises is
+40 to 79 % of the limit.
+
+**The rep view can switch its model** (Robert): "Count with" hands the counter to the taught
+EDL network or to MC Dropout (`reps.choices` in `configs/demo.yaml`), to compare the two live.
+EDL stays the model the view opens with (decided 2026-11-30); which one is used on stage is
+open until both have been tried with the kit on. The counts are kept when the model changes.

@@ -93,7 +93,12 @@ def finetune(
     is re-initialized, and (2) the KL weight ramps from 0 to the model's ``kl_weight`` over the
     model's ``kl_anneal_epochs`` again, exactly as in the first training; with the full weight
     from the first step the new layer collapses to no evidence (decisions.md 2026-11-05).
-    Softmax needs neither.
+    And (3) no epoch of that ramp is kept: the weights come from the first epoch with the full
+    KL weight or a later one (the last epoch, when there are fewer epochs than the ramp). An
+    earlier epoch has little evidence for anything, so the known exercises sit just below the
+    rejection threshold, and on the few wearable validation windows its score ties with the
+    later epochs, so that the earliest would win (decisions.md 2026-12-01).
+    Softmax needs none of the three.
 
     Returns:
         The training history. ``method.stats`` is replaced by statistics of the wearable
@@ -156,11 +161,13 @@ def finetune(
         "log": log,
     }
     with frozen_trunk(method.model) if freeze else nullcontext():
+        min_epoch = 0
         if is_edl:
             method.model.head.reset_parameters()
+            min_epoch = min(method.kl_anneal_epochs, epochs - 1)
         history = fit(
             method.model, loss_fn, probs_fn, Xn, y, Xval_n, yval, epochs=epochs, patience=patience,
-            val_metric=val_metric, **settings,
+            val_metric=val_metric, min_epoch=min_epoch, **settings,
         )  # fmt: skip
     method.model.eval()
     return history

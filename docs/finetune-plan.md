@@ -86,7 +86,8 @@ arm at rest, are the two things that fail without fine-tuning.
 The recipe is the one decided on 2026-11-23 (`docs/decisions.md`): convolutional trunk frozen,
 input normalization re-fitted, the two output layers trained; taught models keep the
 "be uncertain" term on the background movements; EDL re-initializes its last layer and repeats
-the KL ramp. Two things are new for a single person, both implemented in `scripts/finetune.py`
+the KL ramp, and keeps no epoch of that ramp (added after the first run, `docs/decisions.md`,
+2026-12-01). Two things are new for a single person, both implemented in `scripts/finetune.py`
 and tested on synthetic sessions (`tests/test_finetune.py`):
 
 1. **Testing on held-out sets (`--holdout-sets`).** There is nobody else to test on, so whole

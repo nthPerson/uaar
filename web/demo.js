@@ -22,7 +22,9 @@ const state = {
   lastSampleAt: 0,
   classes: [], // class names in class order: the colour of a class is its index here
   cards: new Map(), // name -> Card
-  repsCard: null, // the Card of the model that drives the rep counter (second view)
+  repsCards: new Map(), // name -> Card of every model the rep counter can use (second view)
+  repsInfos: [], // their card descriptions, in the order of the switch
+  repsCard: null, // the Card of the model that drives the rep counter now
   repsName: null,
 };
 
@@ -45,7 +47,7 @@ function resetCounters() {
   trace.clear();
   server.send({ type: 'reset' });
   for (const card of state.cards.values()) card.clear();
-  if (state.repsCard) state.repsCard.clear();
+  for (const card of state.repsCards.values()) card.clear();
   server.send({ type: 'reps_reset' });
   if (state.repsName) renderReps({ label: null, unknown: true, set_reps: 0, totals: {} }, false);
 }
@@ -210,15 +212,48 @@ function buildCards(status) {
 
 // ---- Second view: one model at work, counting repetitions --------------------------------------
 function buildReps(status) {
-  const info = (status.cards || []).find((c) => c.name === status.reps_card);
-  state.repsName = info ? info.name : null;
-  $('tabs').hidden = !info;
-  if (!info) { showView('compare'); return; }
-  state.repsCard = new Card(info);
-  $('reps-card').replaceChildren(state.repsCard.root);
-  $('reps-model').textContent = `Counting with the ${(info.title || info.name).toLowerCase()}: repetitions count only while it accepts the movement as one of its exercises.`;
+  const cards = status.cards || [];
+  const names = status.reps_choices || (status.reps_card ? [status.reps_card] : []);
+  const infos = names.map((n) => cards.find((c) => c.name === n)).filter(Boolean);
+  const wanted = state.repsName; // the choice made before a reconnect, if it is still offered
+  state.repsInfos = infos;
+  state.repsCards = new Map(infos.map((info) => [info.name, new Card(info)]));
+  state.repsCard = null;
+  state.repsName = null;
+  $('tabs').hidden = !infos.length;
+  if (!infos.length) { showView('compare'); return; }
+
+  // the switch between the models that can count (hidden when there is only one)
+  $('reps-choice').hidden = infos.length < 2;
+  $('reps-choices').replaceChildren(...infos.map((info) => {
+    const b = el('button', 'tab', info.title || info.name);
+    b.setAttribute('role', 'radio');
+    b.dataset.card = info.name;
+    b.addEventListener('click', () => chooseReps(info.name));
+    return b;
+  }));
+  const first = state.repsCards.has(wanted) ? wanted
+    : state.repsCards.has(status.reps_card) ? status.reps_card : infos[0].name;
+  chooseReps(first, first !== status.reps_card); // a new connection counts with reps_card
   renderReps({ label: null, unknown: true, set_reps: 0, totals: {} }, false);
   showView(location.hash === '#reps' ? 'reps' : 'compare');
+}
+
+/** Hand the rep counter to another model. The counts are kept; its card has its own history. */
+function chooseReps(name, tell = true) {
+  const info = state.repsInfos.find((c) => c.name === name);
+  if (!info) return;
+  if (tell && name !== state.repsName) server.send({ type: 'reps_card', card: name });
+  state.repsName = name;
+  state.repsCard = state.repsCards.get(name);
+  $('reps-card').replaceChildren(state.repsCard.root);
+  for (const b of $('reps-choices').children) {
+    const on = b.dataset.card === name;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-checked', String(on));
+  }
+  $('reps-model').textContent = `${info.title || info.name} decides: repetitions count only while it accepts the movement as one of its exercises.`;
+  fitAnswers();
 }
 
 function renderReps(r, live = true) {
@@ -313,9 +348,11 @@ class Server {
         for (const [name, m] of Object.entries(msg.methods || {})) {
           const card = state.cards.get(name);
           if (card) card.update(m);
-          if (name === state.repsName && state.repsCard) state.repsCard.update(m);
+          const repsCard = state.repsCards.get(name);
+          if (repsCard) repsCard.update(m);
         }
-        if (msg.reps) renderReps(msg.reps);
+        // just after a switch a window may still carry the other model's decision: skip it
+        if (msg.reps && (!msg.reps.card || msg.reps.card === state.repsName)) renderReps(msg.reps);
       }
     };
   }

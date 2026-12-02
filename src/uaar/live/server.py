@@ -10,7 +10,8 @@ server -> client
     {"type": "status", "text": "...", "methods": ["edl", ...], "window_s": 2.0, "hop_s": 1.0,
      "cards": [{"name": "edl", "title": "EDL", "subtitle": "...", "score_name": "vacuity",
                 "measure": "Vacuity", "formula": "number of classes / total evidence"}],
-     "classes": ["Curl", ...], "replay": false}
+     "classes": ["Curl", ...], "replay": false, "reps_card": "edl",
+     "reps_choices": ["edl", "mcdropout"]}
     {"type": "prediction", "t_start": 12.34, "t_end": 14.32, "session_id": 3,
      "session_active": true, "n_dropped": 0,
      "methods": {"edl": {"label": "Curl", "p": 0.93, "score": 0.12, "tau": 0.35,
@@ -18,7 +19,18 @@ server -> client
 
 ``u`` and ``tau_u`` are the score and its threshold on a common 0-1 scale (see
 ``uaar.live.predictors.score_scale``). ``classes`` is the class list of the first predictor, in
-class order, so the page can give every class a fixed colour. With ``web_dir`` the same app also
+class order, so the page can give every class a fixed colour.
+
+With a rep counter (``reps_card``) a prediction also carries the counter's state, and the
+client can zero the counts or hand the counter to another of the ``reps_choices`` (for its own
+connection; the counts are kept):
+
+server -> client   "reps": {"card": "edl", "label": "Curl" or null, "unknown": false,
+                            "set_reps": 4, "totals": {"Curl": 12}}    # inside a prediction
+client -> server   {"type": "reps_reset"}
+                   {"type": "reps_card", "card": "mcdropout"}
+
+With ``web_dir`` the same app also
 serves the page (``/``), and with ``replay`` it serves that recording at ``/replay.csv`` and
 tells the page to play it (``"replay": true``).
 
@@ -104,6 +116,7 @@ def make_app(
     replay: Path | None = None,
     recorder: SessionRecorder | None = None,
     reps_card: str | None = None,
+    reps_choices: Sequence[str] | None = None,
 ) -> FastAPI:
     """The live app: ``/ws`` and ``/health``, plus the page and a replay file when given.
 
@@ -115,7 +128,12 @@ def make_app(
         reps_card: name of the predictor that drives the rep counter (``uaar.live.reps``);
             every prediction then carries ``"reps"``: the exercise of the current set, the
             repetitions in it and the totals. ``{"type": "reps_reset"}`` zeroes the counts.
+        reps_choices: names of the predictors the page may hand the rep counter to with
+            ``{"type": "reps_card", "card": name}`` (default: ``reps_card`` only). The choice
+            belongs to one connection; the counts are kept when it changes.
     """
+    choices = list(reps_choices) if reps_choices is not None else [reps_card]
+    choices = [c for c in choices if c is not None]
     preds: list[Predictor] = (
         list(predictors) if predictors is not None else [MotionEnergyPredictor()]
     )
@@ -149,6 +167,7 @@ def make_app(
         await socket.accept()
         windower = LiveWindower(window_s=window_s, hop_s=hop_s)
         counter = RepCounter() if reps_card is not None else None
+        counting = reps_card  # the card whose answers the counter follows on this connection
         await socket.send_text(
             json.dumps(
                 {
@@ -161,6 +180,7 @@ def make_app(
                     "classes": classes,
                     "replay": replay is not None,
                     "reps_card": reps_card,
+                    "reps_choices": choices,
                 }
             )
         )
@@ -176,6 +196,10 @@ def make_app(
                 if kind == "reps_reset":
                     if counter is not None:
                         counter.reset()
+                    continue
+                if kind == "reps_card":
+                    if msg.get("card") in choices:
+                        counting = msg["card"]
                     continue
                 if recorder is not None and kind in RECORDER_MESSAGES:
                     for reply in record_message(recorder, kind, msg):
@@ -211,9 +235,12 @@ def make_app(
                         "n_dropped": windower.n_dropped,
                         "methods": methods,
                     }
-                    if counter is not None and reps_card in methods:
-                        m = methods[reps_card]
-                        out["reps"] = counter.on_window(t1, m["label"], m["unknown"])
+                    if counter is not None and counting in methods:
+                        m = methods[counting]
+                        out["reps"] = {
+                            "card": counting,
+                            **counter.on_window(t1, m["label"], m["unknown"]),
+                        }
                     await socket.send_text(json.dumps(out))
         except WebSocketDisconnect:
             return

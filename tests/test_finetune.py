@@ -207,6 +207,23 @@ def test_finetune_edl_changes_only_the_output_layers(recordings, source):
         finetune(other, X[known & train], y[known & train], X[known & val], y[known & val])
 
 
+def test_finetune_edl_keeps_no_checkpoint_from_the_kl_ramp(recordings, source):
+    """An EDL fine-tune re-initializes the last layer and ramps the KL weight again: an epoch
+    of the ramp has an unfinished loss and little evidence, and must not be the one kept."""
+    X, t = subject_windows([recordings / "W01"], ROLES)
+    train, val = validation_split(t)
+    y = _encode(t)
+    known, bg = (t["role"] == "known").to_numpy(), (t["role"] == "background").to_numpy()
+    m = source["edl"]
+    assert m.kl_anneal_epochs == 10
+    data = (X[known & train], y[known & train], X[known & val], y[known & val])
+    h = finetune(m, *data, X[bg & train], X[bg & val], epochs=14, patience=14, batch_size=16)
+    assert h.best_epoch >= 10
+    # fewer epochs than the ramp: the last one is the only candidate
+    h = finetune(m, *data, X[bg & train], X[bg & val], epochs=5, patience=5, batch_size=16)
+    assert h.best_epoch == 4
+
+
 def test_finetune_script_end_to_end(recordings, source, tmp_path, monkeypatch, capsys):
     from uaar.live.predictors import RunPredictor
 

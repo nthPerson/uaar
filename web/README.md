@@ -45,6 +45,9 @@ One screen, no scrolling, light and large for a projector. It meets the course r
 **Second view, "Put one model to work: count reps".** The two buttons at the top right of
 step 2 switch between the comparison of the three models and a view in which one model (the
 card named under `reps` in `configs/demo.yaml`, the taught EDL network) drives a rep counter.
+**Count with** at the top of that view hands the counter to another model (the cards listed as
+`reps.choices`: the EDL network or MC Dropout), to compare them live; the counts are kept, and
+each model's card on the right keeps its own last 30 seconds.
 The counter (`uaar.live.reps`) detects swings of the wrist in the accelerometer signal; a swing
 becomes a repetition of exercise X only if the model accepted the window it falls in as X. While
 the model answers unknown the count stands still and the view says so. The big number is the
