@@ -520,3 +520,29 @@ offset from W01's held-out windows costs the W01 models 7 to 10 points of known 
 offset added to W02's windows 0.88 to 0.93. This replaces the instruction of 2026-12-01 not to
 recalibrate: with the page's default models either state works. Check the state before the
 demo (the flag of a fresh recording, or the kit's boot banner) and leave it as it is.
+
+**A simpler short deck for Dec 3.** After a rehearsal Robert and Sirena found
+`report/slides_short.pptx` too dense for about ten minutes with the demo. A new deck,
+`report/slides_short_v2.pptx` (generator `report/build/slides_short_v2.js`), keeps the seven
+slides and the style and says less on each; the old deck is kept unchanged for comparison.
+Decided by Robert:
+
+- Title "How to make AI less of a know-it-all", subtitle "Uncertainty-aware activity recognition
+  on a custom built wearable IMU". The title visual is two speech bubbles for one movement
+  that is not exercise: an activity tracker left on at lunch, the wearer eats a burger, the
+  standard model says "Curl. I'm 90% sure." and the uncertainty-aware one says "I don't know
+  this movement." (Robert's example; an illustration, not a measured case.)
+- *The headline numbers of the deck are for non-exercise movement* (`test_nonex`: rest, walking,
+  non-exercise), not for the 16 unseen exercises: the plain softmax network accepts 74 % of
+  these windows, the taught one 3 % (MC Dropout 73 to 3, evidential 67 to 2; means of 15 runs).
+  *Why:* resting and walking are easier to explain in a short talk. The unseen-exercise numbers
+  (65 to 6) stay the headline of the report and are in the speaker notes. Note for questions:
+  the taught models see rest from other people in training.
+- The results slide shows this as two grids of 100 dots (plain, taught) for the softmax network,
+  with the other two networks in one line. Logistic regression is on the models slide only.
+- The training slide is ordered plain, "Other" class, taught, with taught marked as our
+  approach. The four protocol facts (5 folds, 16 exercises, 16 others + rest, 15 runs) moved to
+  the models slide.
+- Citations are small and sit where each idea is used (RecoFit in the task, MC Dropout and
+  evidential deep learning on the models slide, outlier exposure on the taught panel); the
+  "We build on" paragraph is gone.
