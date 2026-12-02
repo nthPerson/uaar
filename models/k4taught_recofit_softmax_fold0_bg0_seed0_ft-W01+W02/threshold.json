@@ -1,0 +1,8 @@
+{
+  "accept_rate": 0.95,
+  "tau": {
+    "msp": 0.18804189562797546,
+    "entropy": 0.6671553552150726
+  },
+  "source": "wearable validation"
+}

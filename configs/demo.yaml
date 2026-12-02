@@ -9,9 +9,11 @@
 # The models are in models/, which is tracked in git, so the page runs from a fresh clone:
 # the fold-0 four-exercise RecoFit models (decisions.md, 2026-11-23): the softmax network
 # trained on the four exercises only, and MC Dropout and EDL taught to be uncertain on other
-# movements. The cards point at those models fine-tuned on the one-person recording of
-# 2026-12-01 (`_ft-20261201-181830`, kit UAAR-BD44; docs/finetune-plan.md), written to models/
-# by scripts/finetune.py. For the RecoFit-only models, drop the `_ft-...` suffix.
+# movements. The cards point at those models fine-tuned on the recordings of both of us
+# (`_ft-W01+W02`: W01 left wrist, W02 right wrist, kit UAAR-BD44, 2026-12-01), written to
+# models/ by scripts/finetune.py; chosen on 2026-12-02 (docs/decisions.md). For the models
+# fine-tuned on W01 only use `--config configs/demo-w01.yaml`; for the RecoFit-only models,
+# drop the `_ft-...` suffix.
 labels:
   "Two-arm Dumbbell Curl (both arms, not alternating)": "Curl"
   "Shoulder Press (dumbbell)": "Shoulder press"
@@ -26,15 +28,15 @@ cards:
   - name: plain
     title: "Softmax network"
     subtitle: "Trained on the four exercises only"
-    run: models/k4plain_recofit_softmax_fold0_bg0_seed0_ft-20261201-181830
+    run: models/k4plain_recofit_softmax_fold0_bg0_seed0_ft-W01+W02
     score: msp
   - name: mcdropout
     title: "MC Dropout"
     subtitle: "Also taught to be unsure about other movements"
-    run: models/k4taught_recofit_mcdropout_fold0_bg0_seed0_ft-20261201-181830
+    run: models/k4taught_recofit_mcdropout_fold0_bg0_seed0_ft-W01+W02
     score: entropy
   - name: edl
     title: "Evidential network"
     subtitle: "Also taught to be unsure about other movements"
-    run: models/k4taught_recofit_edl_fold0_bg0_seed0_ft-20261201-181830
+    run: models/k4taught_recofit_edl_fold0_bg0_seed0_ft-W01+W02
     score: vacuity

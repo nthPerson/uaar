@@ -1,0 +1,70 @@
+{
+  "held-out sets": [
+    {
+      "model": "edl, RecoFit only",
+      "score": "vacuity",
+      "unknown_accepted": 0.0,
+      "unknown_accepted_sd": 0.0,
+      "macro_f1": 0.19687318651814426,
+      "macro_f1_sd": 0.06529999406050561,
+      "background_accepted": 0.14189891355692016,
+      "background_accepted_sd": 0.006947482781615585,
+      "known_kept": 0.3284313725490196,
+      "known_kept_sd": 0.04086600980522813,
+      "accuracy": 0.18627450980392157,
+      "accuracy_sd": 0.08539829112835463
+    },
+    {
+      "model": "edl, fine-tuned",
+      "score": "vacuity",
+      "unknown_accepted": 0.5459770114942528,
+      "unknown_accepted_sd": 0.08514673787373023,
+      "macro_f1": 0.9852269702660393,
+      "macro_f1_sd": 0.015976445431778074,
+      "background_accepted": 0.032073689182805856,
+      "background_accepted_sd": 0.01179296637553157,
+      "known_kept": 0.948529411764706,
+      "known_kept_sd": 0.04329294542317576,
+      "accuracy": 0.9852941176470589,
+      "accuracy_sd": 0.015884168378450633
+    }
+  ],
+  "other session": [
+    {
+      "model": "edl, RecoFit only",
+      "score": "vacuity",
+      "shifted_accuracy": 0.9655172413793104,
+      "shifted_accuracy_sd": 0.0,
+      "shifted_kept": 0.5,
+      "shifted_kept_sd": 0.0,
+      "unknown_accepted": 0.3879310344827586,
+      "unknown_accepted_sd": 0.0,
+      "macro_f1": 0.7984921539250411,
+      "macro_f1_sd": 0.0,
+      "background_accepted": 0.3368055555555556,
+      "background_accepted_sd": 0.0,
+      "known_kept": 0.8448275862068965,
+      "known_kept_sd": 1.1102230246251565e-16,
+      "accuracy": 0.8004926108374383,
+      "accuracy_sd": 1.1102230246251565e-16
+    },
+    {
+      "model": "edl, fine-tuned",
+      "score": "vacuity",
+      "shifted_accuracy": 0.0,
+      "shifted_accuracy_sd": 0.0,
+      "shifted_kept": 0.39080459770114945,
+      "shifted_kept_sd": 0.18372836049592853,
+      "unknown_accepted": 0.3879310344827586,
+      "unknown_accepted_sd": 0.2780979790100048,
+      "macro_f1": 0.11751431986865851,
+      "macro_f1_sd": 0.010907714782376555,
+      "background_accepted": 0.40972222222222227,
+      "background_accepted_sd": 0.1934706103200514,
+      "known_kept": 0.6527093596059114,
+      "known_kept_sd": 0.2631436537219079,
+      "accuracy": 0.21182266009852216,
+      "accuracy_sd": 0.02446578723440286
+    }
+  ]
+}

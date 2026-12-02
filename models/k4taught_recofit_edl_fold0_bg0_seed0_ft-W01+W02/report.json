@@ -1,0 +1,18 @@
+[
+  {
+    "model": "edl, RecoFit only",
+    "score": "vacuity",
+    "n_known": 203,
+    "accuracy": 0.9655172413793104,
+    "macro_f1": 0.9820512820512821,
+    "known_kept": 0.9852216748768473
+  },
+  {
+    "model": "edl, fine-tuned",
+    "score": "vacuity",
+    "n_known": 203,
+    "accuracy": 0.9950738916256158,
+    "macro_f1": 0.9975124378109452,
+    "known_kept": 0.9901477832512315
+  }
+]

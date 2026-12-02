@@ -1,0 +1,41 @@
+# The live demo page (scripts/demo.py): one card per entry, left to right.
+#
+# run      a trained run directory (model, config.json, threshold.json)
+# score    which of the method's uncertainty scores the bar shows (default: its primary score)
+# title    what the audience reads; subtitle: one line on how the model was trained
+# measure, formula   optional: the name and plain-words formula of the score shown under the
+#          bar (defaults per score in uaar.live.predictors.score_info)
+#
+# The models are in models/, which is tracked in git, so the page runs from a fresh clone:
+# the fold-0 four-exercise RecoFit models (decisions.md, 2026-11-23): the softmax network
+# trained on the four exercises only, and MC Dropout and EDL taught to be uncertain on other
+# movements. This copy of demo.yaml points at those models fine-tuned on W01's recording only
+# (`_ft-20261201-181830`: left wrist, kit UAAR-BD44 with the gyroscope offset of that day;
+# docs/finetune-plan.md). Use it with `uv run scripts/demo.py --config configs/demo-w01.yaml`.
+# The page's default (demo.yaml) uses the models fine-tuned on both of us.
+labels:
+  "Two-arm Dumbbell Curl (both arms, not alternating)": "Curl"
+  "Shoulder Press (dumbbell)": "Shoulder press"
+  "Lateral Raise": "Lateral raise"
+  "Jumping Jacks": "Jumping jacks"
+# The second view of the page counts repetitions with one model (uaar.live.reps): repetitions
+# are counted only while that model accepts the movement. `card` is the model that counts when
+# the page opens; `choices` are the cards the switch in that view offers ("Count with"), to
+# compare them live. Without `choices` there is no switch.
+reps: {card: edl, choices: [edl, mcdropout]}
+cards:
+  - name: plain
+    title: "Softmax network"
+    subtitle: "Trained on the four exercises only"
+    run: models/k4plain_recofit_softmax_fold0_bg0_seed0_ft-20261201-181830
+    score: msp
+  - name: mcdropout
+    title: "MC Dropout"
+    subtitle: "Also taught to be unsure about other movements"
+    run: models/k4taught_recofit_mcdropout_fold0_bg0_seed0_ft-20261201-181830
+    score: entropy
+  - name: edl
+    title: "Evidential network"
+    subtitle: "Also taught to be unsure about other movements"
+    run: models/k4taught_recofit_edl_fold0_bg0_seed0_ft-20261201-181830
+    score: vacuity

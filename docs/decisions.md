@@ -456,3 +456,67 @@ rejects none in the middle of a set (192 and 9 before); its vacuity on recognise
 EDL network or to MC Dropout (`reps.choices` in `configs/demo.yaml`), to compare the two live.
 EDL stays the model the view opens with (decided 2026-11-30); which one is used on stage is
 open until both have been tried with the kit on. The counts are kept when the model changes.
+
+## 2026-12-02
+
+**The live page uses models fine-tuned on both of us** (decided by the assistant on Robert's
+instruction to fine-tune on Sirena's recording, compare with the models of 2026-12-01 and put
+the best set on the page; Robert asked for a choice between the two sets, the set trained on
+both is the assistant's addition). The W01-only models stay available:
+`uv run scripts/demo.py --config configs/demo-w01.yaml`.
+
+*Sirena's recordings* (`data/wearable/W02`, kit UAAR-BD44, **right wrist**; W01 wore it on the
+left). `20261201-225415` is used: 24 sets, the ten labels of the protocol without the two
+shifted placements, 50 Hz, no lost samples, no gyroscope clipping, three accelerometer samples
+above 7.5 g. `20261201-165950` is left out: one `curl` set, no summary in its `meta.json`, and
+the kit's clock restarts in the middle of its `raw.csv`. Same commands as `finetune-plan.md`, same
+settings.
+
+*Models fine-tuned on W01, on W02 and on both, on the same held-out sets* (three rounds, mean;
+MC Dropout / EDL, both taught). The two W02-only rows and the pooled result are also in
+`reports/finetune/*_holdout-20261201-225415/` and `*_holdout-W01+W02/`; the split by wearer of
+the other rows comes from a one-off script with the functions of `scripts/finetune.py`.
+
+| Fine-tuned on | Tested on | Known accuracy | Known kept | Unknown accepted | Rest and taught accepted |
+|---|---|---|---|---|---|
+| W01 | W01 | 0.99 / 1.00 | 0.95 / 0.95 | 0.00 / 0.03 | 0.01 / 0.01 |
+| W02 | W01 | 0.26 / 0.21 | 0.76 / 0.62 | 0.73 / 0.39 | 0.86 / 0.34 |
+| both | W01 | 0.98 / 0.98 | 0.98 / 0.94 | 0.00 / 0.02 | 0.05 / 0.08 |
+| W01 | W02 | 0.53 / 0.63 | 0.09 / 0.25 | 0.00 / 0.00 | 0.00 / 0.07 |
+| W02 | W02 | 1.00 / 0.99 | 0.92 / 0.95 | 0.53 / 0.55 | 0.09 / 0.03 |
+| both | W02 | 1.00 / 1.00 | 0.88 / 0.95 | 0.30 / 0.41 | 0.03 / 0.05 |
+
+- **Between the two sets that were asked about, the W01 models are the better ones.** On their
+  own wearer both recognise the exercises, but the W02 models accept more than half of the
+  unknown movements (target of `finetune-plan.md`: at most 0.20), most of it
+  `torso_twists` (157 to 162 of 174 windows; `waving` 26 to 28). On the other wearer the W01 models answer
+  "unknown" (they keep 9 to 25 % of the windows); the W02 models keep most windows and name
+  them wrongly (accuracy 0.21 to 0.26, below chance).
+- **The difference between us is mostly the wrist.** With W02's windows mirrored to the other
+  wrist (sign of `ay`, `gx`, `gz`), the W01 models name 0.86 to 0.99 of them correctly, and the
+  W02 models 0.95 to 0.98 of W01's mirrored windows.
+- **The models trained on both are as good on W01 as the W01 models and work on W02.** On W01
+  they cost some rejection of the taught movements (`shadow_boxing`: 16 to 21 of 87 windows
+  accepted, `arm_circles`: 19 of 87 by EDL; `standing_still` 0 of 124, `walking` at most 2 of
+  132) and, for EDL,
+  `lateral_raise` (86 of 102 accepted, 99 before). They gain tolerance to how the kit is worn:
+  84 to 85 of 87 `curl_loose` windows are accepted with the right name (4 to 10 before), and on
+  W01's second session they keep 0.99 of the known windows in every round (0.90 to 0.94
+  before). On W02 `torso_twists` is still accepted as an exercise (101 to 141 of 174) and
+  MC Dropout rejects a third of her `lateral_raise` windows: with her wearing the kit the rep
+  counter should stay on the EDL network.
+- Pooled over both wearers the taught models reach accuracy 0.99, known kept 0.95, rest and
+  taught movements accepted 0.04 to 0.07, unknown movements accepted 0.13 (MC Dropout) to 0.21.
+
+**The gyroscope offset of UAAR-BD44 is a stored calibration, and W02's recordings do not have
+it.** Every sample of W01's sessions carries the calibrated flag and reads about
+(9.4, 10.4, 13.6) °/s at rest; every sample of W02's two sessions has the flag cleared and
+reads about 0. The firmware stores the bias once it is calibrated and never clears it, so
+W02's sessions were either recorded before the kit was calibrated (their folder names say
+16:59 and 22:54, W01's 18:10 and 18:18: the two laptops' clocks would then disagree) or the
+kit's memory was erased afterwards. Which state the kit is in now is not known. Removing the
+offset from W01's held-out windows costs the W01 models 7 to 10 points of known windows kept
+(0.94 to 0.95 → 0.84 to 0.88); the models trained on both keep 0.95 to 0.97, and with the
+offset added to W02's windows 0.88 to 0.93. This replaces the instruction of 2026-12-01 not to
+recalibrate: with the page's default models either state works. Check the state before the
+demo (the flag of a fresh recording, or the kit's boot banner) and leave it as it is.

@@ -1,0 +1,32 @@
+[
+  {
+    "model": "edl, RecoFit only",
+    "score": "vacuity",
+    "n_known": 406,
+    "accuracy": 0.8004926108374384,
+    "macro_f1": 0.7984921539250411,
+    "known_kept": 0.8448275862068966,
+    "n_unknown": 116,
+    "unknown_accepted": 0.3879310344827586,
+    "n_background": 288,
+    "background_accepted": 0.3368055555555556,
+    "n_shifted": 58,
+    "shifted_accuracy": 0.9655172413793104,
+    "shifted_kept": 0.5
+  },
+  {
+    "model": "edl, fine-tuned",
+    "score": "vacuity",
+    "n_known": 406,
+    "accuracy": 0.19704433497536947,
+    "macro_f1": 0.11042008383451796,
+    "known_kept": 0.5197044334975369,
+    "n_unknown": 116,
+    "unknown_accepted": 0.5431034482758621,
+    "n_background": 288,
+    "background_accepted": 0.28125,
+    "n_shifted": 58,
+    "shifted_accuracy": 0.0,
+    "shifted_kept": 0.5862068965517241
+  }
+]

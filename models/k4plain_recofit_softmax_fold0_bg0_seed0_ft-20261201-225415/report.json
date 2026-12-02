@@ -1,0 +1,47 @@
+[
+  {
+    "model": "softmax, RecoFit only",
+    "score": "msp",
+    "n_known": 406,
+    "accuracy": 0.8078817733990148,
+    "macro_f1": 0.7949765491428307,
+    "known_kept": 0.729064039408867,
+    "n_unknown": 116,
+    "unknown_accepted": 0.8017241379310345,
+    "n_background": 288,
+    "background_accepted": 0.7881944444444444,
+    "n_shifted": 58,
+    "shifted_accuracy": 0.4827586206896552,
+    "shifted_kept": 0.6724137931034483
+  },
+  {
+    "model": "softmax, fine-tuned",
+    "score": "msp",
+    "n_known": 406,
+    "accuracy": 0.7487684729064039,
+    "macro_f1": 0.6654228855721394,
+    "known_kept": 0.9975369458128078,
+    "n_unknown": 116,
+    "unknown_accepted": 0.7155172413793104,
+    "n_background": 288,
+    "background_accepted": 0.9479166666666666,
+    "n_shifted": 58,
+    "shifted_accuracy": 0.4482758620689655,
+    "shifted_kept": 0.8620689655172413
+  },
+  {
+    "model": "mcdropout, fine-tuned",
+    "score": "mi",
+    "n_known": 406,
+    "accuracy": 0.7487684729064039,
+    "macro_f1": 0.6654228855721394,
+    "known_kept": 0.9753694581280788,
+    "n_unknown": 116,
+    "unknown_accepted": 0.19827586206896552,
+    "n_background": 288,
+    "background_accepted": 0.7743055555555556,
+    "n_shifted": 58,
+    "shifted_accuracy": 0.43103448275862066,
+    "shifted_kept": 0.9482758620689655
+  }
+]

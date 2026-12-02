@@ -1,0 +1,8 @@
+{
+  "accept_rate": 0.95,
+  "tau": {
+    "vacuity": 0.7197103500366211,
+    "one_minus_max": 0.5495260953903198
+  },
+  "source": "wearable validation"
+}

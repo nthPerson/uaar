@@ -1,0 +1,32 @@
+{
+  "source_run": "k4plain_recofit_softmax_fold0_bg0_seed0",
+  "train": [
+    "data/wearable/W01/20261201-181830",
+    "data/wearable/W02/20261201-225415"
+  ],
+  "test": [
+    "data/wearable/W01/20261201-181054"
+  ],
+  "recipe": "normalization re-fitted; trunk frozen, fc and head trained",
+  "validation": "last set of every label; taught models: open-set validation macro-F1",
+  "epochs": 60,
+  "lr": 0.001,
+  "batch_size": 32,
+  "patience": 20,
+  "seed": 0,
+  "best_epoch": 16,
+  "best_val_score": 0.9851767071191532,
+  "counts": {
+    "train_known": 543,
+    "val_known": 271,
+    "train_background": 291,
+    "val_background": 288,
+    "per_class_train": {
+      "Jumping Jacks": 135,
+      "Lateral Raise": 136,
+      "Shoulder Press (dumbbell)": 136,
+      "Two-arm Dumbbell Curl (both arms, not alternating)": 136
+    }
+  },
+  "T": 30
+}
