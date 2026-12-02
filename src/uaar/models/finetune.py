@@ -16,7 +16,7 @@ import torch
 import torch.nn.functional as F
 
 from uaar.models import normalize
-from uaar.models.base import class_weights, with_background
+from uaar.models.base import class_weights, open_macro_f1, with_background
 from uaar.models.train_loop import History, device_for, fit
 from uaar.utils import seed_everything
 
@@ -55,6 +55,7 @@ def finetune(
     Xval: np.ndarray,
     yval: np.ndarray,
     Xbg: np.ndarray | None = None,
+    Xbg_val: np.ndarray | None = None,
     *,
     epochs: int = 40,
     lr: float = 1e-3,
@@ -62,6 +63,7 @@ def finetune(
     weight_decay: float = 1e-4,
     patience: int = 10,
     class_weighting: str = "inv_sqrt",
+    accept: float = 0.95,
     freeze: bool = True,
     seed: int = 0,
     log=None,
@@ -74,6 +76,11 @@ def finetune(
         Xval, yval: wearable known-class validation windows (early stopping on macro-F1).
         Xbg: wearable background windows. Used only by a taught model, as the windows to be
             uncertain on; a plain model is fine-tuned on the known classes alone.
+        Xbg_val: background windows of the validation sets. With them a taught model keeps the
+            epoch with the best open-set validation macro-F1 (the known classes plus
+            "rejected", ``uaar.models.base.open_macro_f1``), the rule its first training used
+            (decisions.md 2026-11-23); without them, and for a plain model, the best
+            known-class macro-F1.
         epochs, lr, batch_size, weight_decay, patience: training settings for the two output
             layers.
         freeze: keep the convolutional trunk fixed (the recipe). ``False`` trains every layer;
@@ -129,8 +136,18 @@ def finetune(
 
     seed_everything(seed)
     Xn = normalize.apply(X, method.stats)
-    Xval_n = normalize.apply(np.asarray(Xval, dtype=np.float32), method.stats)
+    Xval = np.asarray(Xval, dtype=np.float32)
     yval = np.asarray(yval, dtype=np.int64)
+    val_metric = None
+    if background == "uncertain" and Xbg_val is not None and len(Xbg_val):
+        Xval, yval = with_background(Xval, yval, Xbg_val, K)
+
+        def val_metric(out, yv):
+            p = probs_fn(out).numpy()
+            score = K / out.numpy().sum(axis=1) if is_edl else 1.0 - p.max(axis=1)
+            return open_macro_f1(yv, p.argmax(axis=1), score, K, accept)
+
+    Xval_n = normalize.apply(Xval, method.stats)
     settings = {
         "batch_size": batch_size,
         "lr": lr,
@@ -143,7 +160,7 @@ def finetune(
             method.model.head.reset_parameters()
         history = fit(
             method.model, loss_fn, probs_fn, Xn, y, Xval_n, yval, epochs=epochs, patience=patience,
-            **settings,
+            val_metric=val_metric, **settings,
         )  # fmt: skip
     method.model.eval()
     return history

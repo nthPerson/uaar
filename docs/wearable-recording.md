@@ -133,3 +133,6 @@ Everything needed for the evening we both record, in order. About an hour for tw
 | Date | Subject | Kit | Session | Transport | Sets | Samples | Dropped | Notes |
 |---|---|---|---|---|---|---|---|---|
 | 2026-11-03 | W01 | K1 | `test-60s` | serial | 1 (`still_on_desk`, 18.5 s) | 3091 | 0 | bench test; the kit was handled and the button pressed mid-test, which ended the set as designed |
+| 2026-12-01 | W01 | UAAR-8428 | `20261201-155527`, `20261201-175008` | Bluetooth | 2 and 7 | 6,870 and 41,920 | 415 and 45,203 | heavy Bluetooth loss; not used, not in git |
+| 2026-12-01 | W01 | UAAR-BD44 | `20261201-181054` | Bluetooth | 6 (`curl` × 3, `shoulder_press` × 3) | 18,215 | 525, none inside sets | independent test session for fine-tuning (`finetune-plan.md`) |
+| 2026-12-01 | W01 | UAAR-BD44 | `20261201-181830` | Bluetooth | 26, the full protocol | 110,520 | 1,985, of which 100 inside one `standing_still` set | the fine-tuning recording; gyroscope offset about (9.4, 10.4, 13.6) °/s |

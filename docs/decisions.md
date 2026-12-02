@@ -350,3 +350,29 @@ Module ownership beyond EDL and MC Dropout stays as recorded on 2026-11-25 for n
 
 **No GPU is used.** Fine-tuning trains two small layers on a few hundred windows and takes
 seconds on the laptop CPU; the full 120-run sweep took about 50 minutes on it.
+
+## 2026-12-01
+
+**Fine-tune on one person's recordings** (Robert). Robert recorded the full protocol alone on
+2026-12-01 (`data/wearable/W01/20261201-181830`, kit UAAR-BD44); Sirena may not record. A
+model adapted to one wearer and one kit is better for the demo than no adaptation, and is
+reported as "personalised to one wearer", not as a cross-person result. Plan, data checks and
+commands: `finetune-plan.md`. Training is run by Robert on his machine, not by the assistant.
+
+*What the recording showed before any training:* the RecoFit-only models recognise
+`jumping_jacks` and `shoulder_press` on the wrist kit almost perfectly, `curl` partly and
+`lateral_raise` hardly at all (7 to 13 of 102 windows), and both the plain softmax and the
+taught EDL model accept an arm at rest as "lateral raise" (87 and 85 of 87 windows).
+
+*Tooling added for this* (`scripts/finetune.py`, `uaar.data.wearable_windows`,
+`uaar.models.finetune`): `--holdout-sets` tests on held-out sets of the same recordings in
+three rounds; `--train`/`--test` accept single session folders; windows containing lost
+samples are left out; a window belongs to the set its middle lies in (before, the first window
+of a set could be grouped apart from its set); taught models are selected on open-set
+validation macro-F1 when fine-tuned, as in their first training; `--dry-run` prints the split.
+
+**Kits.** UAAR-BD44 has a constant gyroscope offset of about (9.4, 10.4, 13.6) °/s although
+its calibrated flag is set; it must not be recalibrated between this recording and the demo.
+UAAR-8428 lost more samples than it delivered over Bluetooth in one session that day and is
+not used on stage until that is understood.
+

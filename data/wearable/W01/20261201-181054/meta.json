@@ -1,0 +1,47 @@
+{
+  "subject": "W01",
+  "session": "20261201-181054",
+  "started_at": "2026-12-01T18:10:54",
+  "device_name": "UAAR-BD44",
+  "firmware": "0.1.0",
+  "transport": "ble",
+  "placement": "left wrist, case arrow toward the elbow",
+  "sample_rate_hz": 50,
+  "acc_lsb_per_g": 4096.0,
+  "gyr_lsb_per_dps": 32.8,
+  "n_samples": 18215,
+  "n_dropped": 525,
+  "n_gaps": 19,
+  "sets": [
+    {
+      "set_index": 0,
+      "label": "curl",
+      "seconds": 34.9
+    },
+    {
+      "set_index": 1,
+      "label": "curl",
+      "seconds": 35.0
+    },
+    {
+      "set_index": 2,
+      "label": "curl",
+      "seconds": 35.0
+    },
+    {
+      "set_index": 3,
+      "label": "shoulder_press",
+      "seconds": 35.1
+    },
+    {
+      "set_index": 4,
+      "label": "shoulder_press",
+      "seconds": 34.9
+    },
+    {
+      "set_index": 5,
+      "label": "shoulder_press",
+      "seconds": 35.0
+    }
+  ]
+}

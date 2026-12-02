@@ -9,7 +9,14 @@ import pandas as pd
 import pytest
 import torch
 
-from uaar.data.wearable_windows import Roles, session_windows, subject_windows, validation_split
+from uaar.data.wearable_windows import (
+    Roles,
+    holdout_split,
+    session_windows,
+    set_ranks,
+    subject_windows,
+    validation_split,
+)
 from uaar.models.edl import EDLMethod
 from uaar.models.finetune import finetune, frozen_trunk
 from uaar.models.softmax import SoftmaxMethod
@@ -236,7 +243,8 @@ def test_finetune_script_end_to_end(recordings, source, tmp_path, monkeypatch, c
             "finetune.json",
         } <= {p.name for p in d.iterdir()}
     info = json.loads((out / "finetune.json").read_text())
-    assert info["train_subjects"] == ["W01"] and info["counts"]["train_background"] > 0
+    assert info["train"][0].endswith("W01") and info["counts"]["train_background"] > 0
+    assert info["counts"]["val_background"] > 0  # background validation windows chose the epoch
     assert set(json.loads((out / "threshold.json").read_text())["tau"]) == {"msp", "entropy"}
     rows = pd.DataFrame(json.loads((out / "report.json").read_text()))
     assert rows["model"].tolist() == [
@@ -254,3 +262,106 @@ def test_finetune_script_end_to_end(recordings, source, tmp_path, monkeypatch, c
     X = np.zeros((6, 100), dtype=np.float32)
     assert RunPredictor(out).predict(X)["label"] in CLASSES
     assert RunPredictor(mc, score="entropy").predict(X)["label"] in CLASSES
+
+
+PROTOCOL = KNOWN_SETS * 3 + ["standing_still", "arm_circles"] * 2 + ["waving"] * 2 + ["curl_loose"]
+
+
+@pytest.fixture(scope="module")
+def one_person(tmp_path_factory):
+    """One person, the whole protocol in one session, and a short second session."""
+    root = tmp_path_factory.mktemp("one")
+    write_session(root, "W01", "full", PROTOCOL, seed=3)
+    write_session(root, "W01", "short", ["curl", "shoulder_press"], seed=4)
+    return root
+
+
+def test_windows_take_the_set_their_middle_lies_in_and_count_gaps(one_person, tmp_path):
+    X, t = session_windows(one_person / "W01" / "full")
+    assert (t["set_index"] >= 0).all() and (t["n_gaps"] == 0).all()
+    assert t.groupby("set_index")["label"].nunique().max() == 1  # one label per set
+
+    # the same session with 40 samples lost inside the first set
+    src = (one_person / "W01" / "full" / "raw.csv").read_text().splitlines()
+    cut = tmp_path / "W01" / "lossy"
+    cut.mkdir(parents=True)
+    (cut / "raw.csv").write_text("\n".join(src[:300] + src[340:]) + "\n")
+    for name in ("events.csv", "meta.json"):
+        (cut / name).write_text((one_person / "W01" / "full" / name).read_text())
+    _, lossy = session_windows(cut)
+    assert 0 < (lossy["n_gaps"] > 0).sum() <= 3
+
+
+def test_a_session_folder_can_be_given_instead_of_a_subject_folder(one_person):
+    _, both = subject_windows([one_person / "W01"], ROLES)
+    _, full = subject_windows([one_person / "W01" / "full"], ROLES)
+    assert set(both["session"]) == {"full", "short"} and set(full["session"]) == {"full"}
+    assert len(full) < len(both)
+
+
+def test_holdout_split_holds_out_whole_sets(one_person):
+    _, t = subject_windows([one_person / "W01" / "full"], ROLES)
+    rank, count = set_ranks(t)
+    assert set(count[(t["label"] == "curl").to_numpy()]) == {3}
+    assert set(count[(t["label"] == "arm_circles").to_numpy()]) == {2}
+    tested = np.zeros(len(t), dtype=int)
+    for fold in range(3):
+        train, val, test = holdout_split(t, fold)
+        assert not (train & val).any() and not (train & test).any() and not (val & test).any()
+        assert (train | val | test).all()
+        for _label, g in t.groupby("label"):
+            role = g["role"].iloc[0]
+            parts = {
+                name: set(rank[g.index][mask[g.index]])
+                for name, mask in (("train", train), ("val", val), ("test", test))
+            }
+            if role == "known":  # three sets: one each
+                assert all(len(v) == 1 for v in parts.values()) and parts["test"] == {fold}
+            elif role == "background":  # two sets: train and validation, never test
+                assert parts["test"] == set() and len(parts["train"]) == len(parts["val"]) == 1
+            else:  # unknown and shifted movements are never trained on
+                assert parts["train"] == set() and parts["val"] == set()
+        tested += (test & (t["role"] == "known").to_numpy()).astype(int)
+    assert (tested[(t["role"] == "known").to_numpy()] == 1).all()  # every known set tested once
+
+
+def test_finetune_script_holdout_sets(one_person, source, tmp_path, monkeypatch, capsys):
+    roles = tmp_path / "wearable.yaml"
+    roles.write_text(
+        json.dumps(
+            {
+                "known": ROLES.known,
+                "background": ROLES.background,
+                "unknown": ROLES.unknown,
+                "shifted": ROLES.shifted,
+            }
+        )
+    )
+    spec = importlib.util.spec_from_file_location("finetune_script", "scripts/finetune.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    argv = [
+        "finetune.py", "--run", str(source["run"]), "--train", str(one_person / "W01" / "full"),
+        "--test", str(one_person / "W01" / "short"), "--holdout-sets", "--roles", str(roles),
+        "--epochs", "12", "--patience", "12", "--batch-size", "16", "--T", "5",
+        "--out", str(tmp_path / "holdout"),
+    ]  # fmt: skip
+    monkeypatch.setattr(sys, "argv", argv)
+    assert script.main() == 0
+    out = tmp_path / "holdout"
+    assert {p.name for p in out.iterdir()} == {"report.md", "report.json"}  # no model is saved
+    report = json.loads((out / "report.json").read_text())
+    assert set(report) == {"held-out sets", "other session"}
+    rows = pd.DataFrame(report["held-out sets"])
+    assert rows["model"].tolist() == [
+        "softmax, RecoFit only", "softmax, fine-tuned", "mcdropout, fine-tuned",
+    ]  # fmt: skip
+    tuned = rows.iloc[1]
+    assert tuned["accuracy"] > 0.9 and tuned["accuracy_sd"] >= 0.0
+    for col in ("known_kept", "unknown_accepted", "background_accepted", "shifted_accuracy"):
+        assert 0.0 <= tuned[col] <= 1.0
+    other = pd.DataFrame(report["other session"])
+    assert "unknown_accepted" not in other and other.iloc[1]["accuracy"] > 0.8
+    text = (out / "report.md").read_text()
+    assert "3 rounds" in text and " ± " in text and "Another session (short)" in text
+    assert "round 3 of 3" in capsys.readouterr().out

@@ -71,20 +71,26 @@ def session_windows(
     Returns:
         ``(X, table)``: ``X`` float32 ``(N, 6, L)`` in g and deg/s; ``table`` with one row per
         window: ``subject``, ``session``, ``label`` (as recorded), ``set_index`` (the row of
-        ``events.csv`` the window starts in, -1 if none), ``start_s`` and ``n_gaps``. Windows
-        outside the labelled sets are dropped.
+        ``events.csv`` whose set contains the middle of the window, -1 if none), ``start_s``
+        and ``n_gaps`` (lost-sample gaps inside the window). Windows outside the labelled sets
+        are dropped.
     """
     session_dir = Path(session_dir)
     rec = w.load_session(session_dir)
-    X, meta = window_recording(rec.to_frame(), window_s, hop_s, purity, fs=w.SAMPLE_RATE_HZ)
+    frame = rec.to_frame()
+    raw, _ = w.read_raw_csv(session_dir / "raw.csv")
+    frame["seq"] = raw["seq"].to_numpy()  # lets the windowing count gaps of lost samples
+    X, meta = window_recording(frame, window_s, hop_s, purity, fs=w.SAMPLE_RATE_HZ)
     keep = (meta["label"].astype(str) != "").to_numpy()
     X, meta = X[keep], meta[keep].reset_index(drop=True)
     set_index = np.full(len(meta), -1, dtype=np.int64)
     events_path = session_dir / "events.csv"
     if events_path.exists():
-        start = meta["start_s"].to_numpy(dtype=np.float64)
+        # a window belongs to the set its middle lies in: a window that starts just before a
+        # set (and is mostly inside it) must not end up in another group than its neighbours
+        middle = meta["start_s"].to_numpy(dtype=np.float64) + window_s / 2.0
         for ev in pd.read_csv(events_path).itertuples():
-            inside = (start >= ev.t_start_ms / 1000.0 - 1e-3) & (start <= ev.t_end_ms / 1000.0)
+            inside = (middle >= ev.t_start_ms / 1000.0) & (middle <= ev.t_end_ms / 1000.0)
             set_index[inside] = int(ev.set_index)
     table = pd.DataFrame(
         {
@@ -102,7 +108,9 @@ def session_windows(
 def subject_windows(
     subject_dirs: list[Path], roles: Roles, **window_kwargs
 ) -> tuple[np.ndarray, pd.DataFrame]:
-    """All sessions under the given subject folders (``data/wearable/W01`` ...), with roles.
+    """All sessions under the given folders, with roles. A folder is either a subject folder
+    (``data/wearable/W01``: every session in it is used) or one session folder
+    (``data/wearable/W01/20261201-181830``).
 
     Adds ``role`` (``known`` / ``background`` / ``unknown`` / ``shifted``) and ``class_name``
     to the table of :func:`session_windows`. Windows whose label has no role are dropped and
@@ -110,9 +118,12 @@ def subject_windows(
     """
     Xs, tables = [], []
     for d in subject_dirs:
-        sessions = sorted(p.parent for p in Path(d).glob("*/raw.csv"))
+        d = Path(d)
+        sessions = (
+            [d] if (d / "raw.csv").exists() else sorted(p.parent for p in d.glob("*/raw.csv"))
+        )
         if not sessions:
-            raise FileNotFoundError(f"no sessions (…/<session>/raw.csv) under {d}")
+            raise FileNotFoundError(f"no session (raw.csv) in {d} or in its subfolders")
         for s in sessions:
             X, t = session_windows(s, **window_kwargs)
             Xs.append(X)
@@ -150,3 +161,39 @@ def validation_split(table: pd.DataFrame, frac: float = 0.25) -> tuple[np.ndarra
                 val[g.index[-(n_val - 1) :]] = True
                 skip[g.index[-n_val]] = True
     return ~val & ~skip, val
+
+
+def set_ranks(table: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    """For every window, the position of its set among the sets of the same subject and label
+    (0 = first recorded) and the number of such sets. Windows without a set get rank -1."""
+    rank = np.full(len(table), -1, dtype=np.int64)
+    count = np.zeros(len(table), dtype=np.int64)
+    for _, g in table.groupby(["subject", "label"], sort=False):
+        g = g[g["set_index"] >= 0]
+        keys = list(dict.fromkeys(zip(g["session"], g["set_index"], strict=True)))
+        position = {k: i for i, k in enumerate(keys)}
+        rank[g.index] = [position[k] for k in zip(g["session"], g["set_index"], strict=True)]
+        count[g.index] = len(keys)
+    return rank, count
+
+
+def holdout_split(table: pd.DataFrame, fold: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """``(train, val, test)`` masks for testing on held-out *sets* of the same person.
+
+    With recordings of one person there is nobody else to test on, so whole sets are held out
+    instead. For a known or background label with three or more sets, set ``fold`` (counted
+    round) is the test set, the next one is validation and the rest is training. A label with
+    two sets has no test set: one set trains and the other validates, swapping with ``fold``.
+    A label with one set is training only. Unknown movements and shifted placements are never
+    trained on, so all their windows are test in every fold.
+    """
+    rank, count = set_ranks(table)
+    role = table["role"].to_numpy()
+    trainable = np.isin(role, ("known", "background")) & (rank >= 0)
+    many, two, one = trainable & (count >= 3), trainable & (count == 2), trainable & (count == 1)
+    safe = np.maximum(count, 1)
+    test = many & (rank == fold % safe)
+    val = (many & (rank == (fold + 1) % safe)) | (two & (rank != fold % 2))
+    train = (many & ~test & ~val) | (two & (rank == fold % 2)) | one
+    test = test | np.isin(role, ("unknown", "shifted"))
+    return train, val, test
