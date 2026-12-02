@@ -1,3 +1,5 @@
+THIS IS A TEST!!!
+
 # UAAR: uncertainty-aware activity recognition
 
 CompE 510 (Machine Learning for Engineers), SDSU, Fall 2026. Team: Robert Ashe, Sirena Rocca.
