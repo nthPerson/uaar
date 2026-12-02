@@ -1,0 +1,16 @@
+{
+  "subject": "W02",
+  "session": "20261201-165950",
+  "started_at": "2026-12-01T16:59:50",
+  "device_name": "UAAR-BD44",
+  "firmware": "0.1.0",
+  "transport": "ble",
+  "placement": "right wrist, case arrow toward the elbow",
+  "sample_rate_hz": 50,
+  "acc_lsb_per_g": 4096.0,
+  "gyr_lsb_per_dps": 32.8,
+  "n_samples": 0,
+  "n_dropped": 0,
+  "n_gaps": 0,
+  "sets": []
+}
