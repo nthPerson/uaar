@@ -3,6 +3,8 @@
 # run      a trained run directory (model, config.json, threshold.json)
 # score    which of the method's uncertainty scores the bar shows (default: its primary score)
 # title    what the audience reads; subtitle: one line on how the model was trained
+# tag      one word beside the title (Plain, Taught): shown in place of the subtitle while
+#          the page shows the class probabilities (the "Class probabilities" switch)
 # measure, formula   optional: the name and plain-words formula of the score shown under the
 #          bar (defaults per score in uaar.live.predictors.score_info)
 #
@@ -27,15 +29,18 @@ cards:
   - name: plain
     title: "Softmax network"
     subtitle: "Trained on the four exercises only"
+    tag: "Plain"
     run: models/k4plain_recofit_softmax_fold0_bg0_seed0_ft-20261201-181830
     score: msp
   - name: mcdropout
     title: "MC Dropout"
     subtitle: "Also taught to be unsure about other movements"
+    tag: "Taught"
     run: models/k4taught_recofit_mcdropout_fold0_bg0_seed0_ft-20261201-181830
     score: entropy
   - name: edl
     title: "Evidential network"
     subtitle: "Also taught to be unsure about other movements"
+    tag: "Taught"
     run: models/k4taught_recofit_edl_fold0_bg0_seed0_ft-20261201-181830
     score: vacuity

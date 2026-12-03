@@ -12,6 +12,7 @@ const pct = (x) => `${Math.round(100 * x)}%`;
 const HISTORY = 30; // windows kept per card (one per second)
 const TRACE_SECONDS = 10;
 const N_COLORS = 8; // --c0 .. --c7 in demo.css; further classes are drawn grey
+const PROBS_KEY = 'uaar.probs'; // the "Class probabilities" switch, remembered in this browser
 
 const state = {
   source: null, // 'ble' | 'file' | null
@@ -99,9 +100,13 @@ function el(tag, className, text) {
 
 class Card {
   constructor(info) {
-    this.root = el('article', 'card');
+    this.root = el('article', 'card model-card');
     const head = el('div');
-    head.append(el('h2', '', info.title || info.name), el('p', 'how', info.subtitle || ''));
+    const title = el('div', 'card-title');
+    title.append(el('h2', '', info.title || info.name));
+    // the model's kind in a word; a taught model's tag is dark, like the taught slides
+    if (info.tag) title.append(el('span', `tag${/taught/i.test(info.tag) ? ' dark' : ''}`, info.tag));
+    head.append(title, el('p', 'how', info.subtitle || ''));
 
     this.answer = el('div', 'answer waiting');
     this.chip = el('span', 'chip');
@@ -124,6 +129,23 @@ class Card {
     track.append(this.fill, this.limit);
     this.meter.append(mh, track);
 
+    // one tile per class, in class order; only for as many classes as there are colours
+    this.probs = el('div', 'probs-row');
+    this.tiles = new Map();
+    if (state.classes.length >= 2 && state.classes.length <= N_COLORS) {
+      const tiles = el('div', 'tiles');
+      for (const name of state.classes) {
+        const tile = el('span', 'tile');
+        tile.style.setProperty('--tile', classColor(name));
+        this.tiles.set(name, tile);
+        tiles.append(tile);
+      }
+      this.probs.append(el('div', 'history-caption', 'Probability of each exercise'), tiles);
+    } else {
+      this.probs.hidden = true;
+      this.root.classList.add('no-tiles');
+    }
+
     const hist = el('div');
     hist.append(el('div', 'history-caption', `Last ${HISTORY} seconds`));
     this.history = el('div', 'history');
@@ -131,8 +153,18 @@ class Card {
     this.history.append(...this.cells);
     hist.append(this.history);
 
-    this.root.append(head, this.answer, this.meter, hist);
+    this.root.append(head, this.answer, this.probs, this.meter, hist);
     this.items = [];
+  }
+
+  /** The tiles: colour strength is the probability; only the top class shows its number. */
+  renderProbs(probs, top) {
+    for (const [name, tile] of this.tiles) {
+      const p = probs ? Number(probs[name]) || 0 : 0;
+      tile.style.setProperty('--strength', `${Math.max(4, Math.round(100 * p))}%`);
+      tile.textContent = probs && name === top ? pct(p) : '';
+      tile.title = probs ? `${name}: ${pct(p)}` : '';
+    }
   }
 
   clear() {
@@ -143,6 +175,7 @@ class Card {
     this.value.textContent = '';
     this.fill.style.width = '0';
     this.meter.classList.remove('over');
+    this.renderProbs(null, null);
     this.renderHistory();
   }
 
@@ -163,6 +196,7 @@ class Card {
     this.limit.classList.toggle('near-end', m.tau_u > 0.85);
     this.limit.classList.toggle('near-start', m.tau_u < 0.15);
     this.limitText.textContent = `limit ${pct(m.tau_u)}`;
+    this.renderProbs(m.probs, m.label);
 
     this.items.push({ label: m.label, unknown: m.unknown, u: m.u });
     if (this.items.length > HISTORY) this.items.shift();
@@ -267,7 +301,7 @@ function renderReps(r, live = true) {
   answer.className = `answer${!live ? ' waiting' : !r.label ? ' unknown' : ''}`;
   answer.replaceChildren(...(live ? [chip, name] : [name]));
   $('reps-state').textContent = paused
-    ? 'Not counting: the model does not recognise this movement'
+    ? 'Not counting: the model does not recognize this movement'
     : 'repetitions in this set';
   $('reps-totals').replaceChildren(...state.classes.map((c) => {
     const li = el('li');
@@ -429,6 +463,17 @@ $('file-input').addEventListener('change', async (ev) => {
   if (file) player.play(await file.text(), file.name);
   ev.target.value = ''; // the same file can be chosen again
 });
+
+// ---- The "Class probabilities" switch: one setting for both views ---------------------------------
+function setProbs(on, remember = true) {
+  document.body.classList.toggle('probs', on);
+  $('btn-probs').setAttribute('aria-pressed', String(on));
+  if (remember) { try { localStorage.setItem(PROBS_KEY, on ? '1' : '0'); } catch { /* private mode */ } }
+}
+let probsOn = true; // on unless it was switched off in this browser
+try { probsOn = localStorage.getItem(PROBS_KEY) !== '0'; } catch { /* private mode */ }
+setProbs(probsOn, false);
+$('btn-probs').addEventListener('click', () => setProbs(!document.body.classList.contains('probs')));
 
 $('tab-compare').addEventListener('click', () => showView('compare'));
 $('tab-reps').addEventListener('click', () => showView('reps'));

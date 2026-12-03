@@ -41,6 +41,13 @@ One screen, no scrolling, light and large for a projector. It meets the course r
    uncertainty is over its limit. The bar is the model's own score divided by the largest value
    that score can take (`uaar.live.predictors.score_scale`), so the three bars are comparable
    in direction but not in meaning: each model's limit is set from its own validation data.
+   **Class probabilities** (the switch at the top right of step 2, on by default, remembered
+   in the browser; one setting for both views) adds a row of tiles to every card: one tile per
+   exercise in the exercise's colour, the stronger the colour the higher the model's
+   probability for it, with the percentage on the model's top exercise only (hover for the
+   others). While it is on, the card shows the model's `tag` from the config (Plain, Taught)
+   beside its name in place of the subtitle. Switched off, the cards are as they were without
+   it. The tiles are drawn for 2 to 8 classes.
 
 **Second view, "Put one model to work: count reps".** The two buttons at the top right of
 step 2 switch between the comparison of the three models and a view in which one model (the

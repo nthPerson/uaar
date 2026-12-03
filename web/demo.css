@@ -156,6 +156,8 @@ button:focus-visible, .button:focus-visible, input:focus-visible + .button {
 /* ---- 2 Prediction and uncertainty --------------------------------------------------------- */
 .predict { display: grid; grid-template-rows: auto 1fr; gap: calc(0.8 * var(--u)); min-height: 0; }
 .predict-head { display: flex; align-items: center; justify-content: space-between; gap: calc(2 * var(--u)); }
+.predict-tools { display: flex; align-items: center; gap: calc(1.2 * var(--u)); }
+.switch[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
 .tabs { display: flex; gap: 0; }
 .tab { border-radius: 0; border-right-width: 0; }
 .tab:first-child { border-radius: 6px 0 0 6px; }
@@ -216,6 +218,41 @@ button:focus-visible, .button:focus-visible, input:focus-visible + .button {
   margin: 0;
 }
 .card .how { margin: 0.2em 0 0; color: var(--ink-2); min-height: 2.7em; }
+.card-title { display: flex; align-items: center; justify-content: space-between; gap: 0.8em; }
+.tag {
+  flex: none;
+  padding: 0.15em 0.8em;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-family: var(--display);
+  font-size: calc(1.05 * var(--u));
+}
+.tag.dark { background: var(--ink); color: var(--surface); }
+
+/* Class probabilities (the "Class probabilities" switch puts `probs` on <body>): one tile per
+   class in the class's colour, the stronger the colour the higher the probability. With the
+   switch off the cards are as they were before: the subtitle, and no tag and no tiles. */
+body:not(.probs) .tag,
+body:not(.probs) .probs-row,
+body:not(.probs) .legend-probs,
+body.probs .legend-plain,
+body.probs .model-card .how { display: none; }
+body.probs .model-card:not(.no-tiles) { grid-template-rows: auto 1fr auto auto auto; }
+.tiles { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: calc(0.5 * var(--u)); }
+.tile {
+  height: calc(3 * var(--u));
+  display: grid;
+  place-items: center;
+  border: 2px solid color-mix(in srgb, var(--tile, var(--other)) 55%, var(--surface));
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--tile, var(--other)) var(--strength, 4%), var(--surface));
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: calc(1.6 * var(--u));
+  font-variant-numeric: tabular-nums;
+  transition: background 0.25s ease-out;
+}
+@media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
 
 .answer {
   display: flex;

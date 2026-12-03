@@ -38,9 +38,12 @@
   <section class="predict" aria-labelledby="h-predict">
     <div class="predict-head">
       <h1 id="h-predict"><span class="step">2</span>Prediction and uncertainty</h1>
-      <div class="tabs" id="tabs" role="tablist" hidden>
-        <button id="tab-compare" class="tab active" role="tab" aria-selected="true">Compare the models</button>
-        <button id="tab-reps" class="tab" role="tab" aria-selected="false">Put one model to work: count reps</button>
+      <div class="predict-tools">
+        <button id="btn-probs" class="switch" aria-pressed="true" title="Show or hide each model's probability for every exercise">Class probabilities</button>
+        <div class="tabs" id="tabs" role="tablist" hidden>
+          <button id="tab-compare" class="tab active" role="tab" aria-selected="true">Compare the models</button>
+          <button id="tab-reps" class="tab" role="tab" aria-selected="false">Put one model to work: count reps</button>
+        </div>
       </div>
     </div>
     <div class="cards" id="cards">
@@ -73,7 +76,8 @@
 
   <footer class="legend">
     <ul id="legend-classes"></ul>
-    <p>Each bar is that model's own measure of uncertainty, with 100% its largest possible value. A model answers <strong>unknown</strong> when the bar passes its limit.</p>
+    <p class="legend-plain">Each bar is that model's own measure of uncertainty, with 100% its largest possible value. A model answers <strong>unknown</strong> when the bar passes its limit.</p>
+    <p class="legend-probs">Tiles: the stronger the color, the higher that exercise's probability. Bar: the model's own uncertainty; past its limit the model answers <strong>unknown</strong>.</p>
   </footer>
 
   <script type="module" src="demo.js"></script>

@@ -164,7 +164,7 @@ def test_one_app_serves_page_replay_and_cards(tmp_path):
     rec = tmp_path / "raw.csv"
     rec.write_text("# banner\nt_ms,ax,ay,az,gx,gy,gz,flags,seq\n0,0,0,4096,0,0,0,0,0\n")
     run = _softmax_run(tmp_path, ["Curl", "Press", "Raise", "Jacks"])
-    p = RunPredictor(run, name="plain", title="Standard network", subtitle="s")
+    p = RunPredictor(run, name="plain", title="Standard network", subtitle="s", tag="Plain")
 
     client = TestClient(make_app([p], web_dir=web, replay=rec))
     assert "demo" in client.get("/").text
@@ -179,6 +179,7 @@ def test_one_app_serves_page_replay_and_cards(tmp_path):
                 "name": "plain",
                 "title": "Standard network",
                 "subtitle": "s",
+                "tag": "Plain",
                 "score_name": "msp",
                 "measure": "Least confidence",
                 "formula": "1 \u2212 highest class probability",
@@ -209,6 +210,7 @@ def test_demo_script_builds_cards_from_its_config(tmp_path):
     run = _softmax_run(tmp_path, ["A long class name", "Press", "Raise", "Jacks"])
     conf = tmp_path / "demo.yaml"
     card = {"name": "plain", "title": "Standard network", "run": str(run), "score": "entropy"}
+    card["tag"] = "Plain"
     conf.write_text(
         yaml.safe_dump(
             {"labels": {"A long class name": "Curl"}, "cards": [card, {"run": str(run)}]}
@@ -222,6 +224,7 @@ def test_demo_script_builds_cards_from_its_config(tmp_path):
         "Curl",
     )
     assert (b.name, b.title, b.score_name) == ("card1", "card1", "msp")
+    assert (a.tag, b.tag) == ("Plain", "")
 
     conf.write_text(yaml.safe_dump({"cards": [{"run": str(tmp_path / "missing")}]}))
     with pytest.raises(FileNotFoundError, match="not a trained run directory"):

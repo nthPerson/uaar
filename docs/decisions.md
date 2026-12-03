@@ -546,3 +546,17 @@ Decided by Robert:
 - Citations are small and sit where each idea is used (RecoFit in the task, MC Dropout and
   evidential deep learning on the models slide, outlier exposure on the taught panel); the
   "We build on" paragraph is gone.
+
+**The model cards show the class probabilities** (Robert, after feedback that the page showed
+only the uncertainty score). Each card of the live page, in both views, has a row of tiles, one
+per exercise in the exercise's colour: the stronger the colour, the higher the model's
+probability for that exercise. Only the top exercise shows its percentage. Chosen by Robert
+from a mockup over a split bar, small bars and a heatmap over time, to add the probabilities
+without more labels and numbers. To make room the subtitle of a card gives way to a one-word
+`tag` beside the model's name (Plain, Taught; `configs/demo*.yaml`); the tag is the
+assistant's addition, accepted with the mockup. A switch, "Class probabilities" (on by
+default, one setting for both views, remembered in the browser), turns the tiles off: the
+cards are then exactly as before, as a fallback on stage. The probabilities were already in
+the server's messages; the change is in `web/` and the `tag` field. Checked with the
+recording `data/wearable/W01/20261201-181830` replayed through the page in headless Edge at
+1920×1080: tiles on, tiles off and the rep view fit one screen. Not checked with the kit on.

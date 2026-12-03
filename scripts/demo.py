@@ -75,6 +75,7 @@ def load_predictors(config: Path) -> list[RunPredictor]:
                 name=card.get("name", f"card{i}"),
                 title=card.get("title"),
                 subtitle=card.get("subtitle", ""),
+                tag=card.get("tag", ""),
                 labels=labels,
                 measure=card.get("measure"),
                 formula=card.get("formula"),

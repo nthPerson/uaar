@@ -104,6 +104,8 @@ class RunPredictor:
         top: How many classes to include in ``probs`` (the most probable ones).
         title: Card title shown on the page; defaults to ``name``.
         subtitle: One line under the title (how the model was trained, for the audience).
+        tag: One or two words shown beside the title (``"Plain"``, ``"Taught"``); the page
+            shows it in place of the subtitle while the class probabilities are on.
         labels: Optional class name -> short display name (``"Shoulder Press (dumbbell)"`` ->
             ``"Shoulder press"``); classes not listed keep their name.
         measure, formula: Name and plain-words formula of the score, shown under the bar;
@@ -122,6 +124,7 @@ class RunPredictor:
         top=5,
         title: str | None = None,
         subtitle: str = "",
+        tag: str = "",
         labels: dict[str, str] | None = None,
         measure: str | None = None,
         formula: str | None = None,
@@ -133,6 +136,7 @@ class RunPredictor:
         self.name = name or self.method.name
         self.title = title or self.name
         self.subtitle = subtitle
+        self.tag = tag
         self.score_name = score or factory.PRIMARY_SCORE[self.method.name]
         taus = json.loads((run_dir / "threshold.json").read_text())["tau"]
         if self.score_name not in taus:
